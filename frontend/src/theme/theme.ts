@@ -25,7 +25,7 @@ export const theme = createTheme({
     divider: "#e1e6ee",
   },
   typography: {
-    fontFamily: '"IBM Plex Sans", "Segoe UI", sans-serif',
+    fontFamily: 'Aptos, "Segoe UI", sans-serif',
     h4: { fontSize: "1.5rem", fontWeight: 650, letterSpacing: "-0.02em" },
     h6: { fontWeight: 650 },
     button: { textTransform: "none", fontWeight: 700 },
@@ -76,10 +76,26 @@ export const theme = createTheme({
     MuiPaper: {
       styleOverrides: {
         root: {
-          backgroundImage: "linear-gradient(180deg, #ffffff 0%, #f4f7ff 100%)",
-          boxShadow: "inset 0 1px 0 rgba(255,255,255,0.95), 0 10px 0 rgba(199, 210, 254, 0.45), 0 18px 30px rgba(37, 99, 235, 0.08)",
-          border: "1px solid #dbe4ff",
+          "&:not(.MuiAlert-root)": {
+            backgroundImage: "linear-gradient(180deg, #ffffff 0%, #f4f7ff 100%)",
+            boxShadow: "inset 0 1px 0 rgba(255,255,255,0.95), 0 10px 0 rgba(199, 210, 254, 0.45), 0 18px 30px rgba(37, 99, 235, 0.08)",
+            border: "1px solid #dbe4ff",
+          },
         },
+      },
+    },
+    MuiAlert: {
+      styleOverrides: {
+        root: {
+          "&.MuiAlert-filled": {
+            backgroundImage: "none",
+            "&.MuiAlert-colorSuccess": { backgroundColor: "#15803d", color: "#ffffff" },
+            "&.MuiAlert-colorError": { backgroundColor: "#be123c", color: "#ffffff" },
+            "&.MuiAlert-colorInfo": { backgroundColor: "#1d4ed8", color: "#ffffff" },
+            "&.MuiAlert-colorWarning": { backgroundColor: "#d97706", color: "#3f2208" },
+          },
+        },
+        icon: { color: "inherit", opacity: 1 },
       },
     },
     MuiTableCell: {

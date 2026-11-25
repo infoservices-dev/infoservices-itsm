@@ -17,7 +17,7 @@ export function RecordLookup({
   initialLabel,
 }: {
   label: string;
-  resource: "incidents" | "problems";
+  resource: "incidents";
   value: string;
   onChange: (id: string) => void;
   initialLabel?: string;

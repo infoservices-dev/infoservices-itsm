@@ -1,0 +1,63 @@
+@font-face {
+  font-family: Aptos;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Aptos.ttf") format("truetype"), local("Aptos");
+}
+
+@font-face {
+  font-family: Aptos;
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/Aptos-Italic.ttf") format("truetype"), local("Aptos Italic");
+}
+
+@font-face {
+  font-family: Aptos;
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/Aptos-SemiBold.ttf") format("truetype"), local("Aptos SemiBold");
+}
+
+@font-face {
+  font-family: Aptos;
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/Aptos-SemiBold.ttf") format("truetype"), local("Aptos SemiBold");
+}
+
+@font-face {
+  font-family: Aptos;
+  font-style: normal;
+  font-weight: 650;
+  font-display: swap;
+  src: url("/fonts/Aptos-SemiBold.ttf") format("truetype"), local("Aptos SemiBold");
+}
+
+@font-face {
+  font-family: Aptos;
+  font-style: italic;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/Aptos-SemiBold-Italic.ttf") format("truetype"), local("Aptos SemiBold Italic");
+}
+
+@font-face {
+  font-family: Aptos;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Aptos-Bold.ttf") format("truetype"), local("Aptos Bold");
+}
+
+@font-face {
+  font-family: Aptos;
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/Aptos-Bold-Italic.ttf") format("truetype"), local("Aptos Bold Italic");
+}

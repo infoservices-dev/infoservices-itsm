@@ -72,7 +72,7 @@ export function permissionsFor(user: AuthenticatedUser, incident: IncidentAccess
   const agent = hasRole(user, RoleName.SUPPORT_AGENT);
   const editable = visible && !terminal && (privileged || (agent && agentCanWork(user, incident)));
   const canResolve = visible && !terminal && (privileged || (agent && incident.assignedToId === user.id));
-  const canClose = visible && !terminal && privileged;
+  const canClose = visible && incident.status === IncidentStatus.RESOLVED && privileged;
   const canCancel =
     visible &&
     !terminal &&

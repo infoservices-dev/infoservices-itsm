@@ -150,6 +150,20 @@ export class IncidentQueryDto {
   @Transform(emptyToNull)
   @IsIn(["all", "mine", "unassigned"])
   view?: "all" | "mine" | "unassigned";
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(emptyToNull)
+  @ValidateIf((_, value) => value !== "unassigned")
+  @IsUUID()
+  assignmentGroupId?: string;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Transform(emptyToNull)
+  @ValidateIf((_, value) => value !== "unassigned")
+  @IsUUID()
+  categoryId?: string;
 }
 
 export class IncidentFieldsDto {
@@ -432,6 +446,13 @@ export class UpdateStatusDto {
   @IsString()
   @MaxLength(8000)
   resolutionNotes?: string;
+
+  @ApiPropertyOptional({ description: "Required when reopening a resolved incident." })
+  @IsOptional()
+  @IsString()
+  @MinLength(5)
+  @MaxLength(8000)
+  additionalComment?: string;
 }
 
 export class AssignIncidentDto {

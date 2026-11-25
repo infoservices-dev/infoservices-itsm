@@ -58,6 +58,7 @@ export interface IncidentDetail extends IncidentListItem {
   history: Array<{ id: string; fieldName: string; oldValue: string | null; newValue: string | null; actionType: string; changedAt: string; changedBy: Person | null }>;
   activity: Array<{ id: string; type: string; summary: string; detail?: string; occurredAt: string; actor: Person | null }>;
   relatedChanges?: Array<{ id: string; number: string; shortDescription: string; state: string; type: string }>;
+  majorIncident?: { id: string; majorIncidentNumber: string; state: string; priority: string } | null;
   allowedTransitions: string[];
   permissions: {
     canEdit: boolean;

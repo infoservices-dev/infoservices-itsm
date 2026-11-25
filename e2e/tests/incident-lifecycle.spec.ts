@@ -5,8 +5,7 @@ test("creates, filters, and comments on an incident", async ({ page }) => {
   await page.getByLabel("Email").fill("admin@itsm.local");
   await page.getByLabel("Password").fill("ChangeMe!Dev1");
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
-  await expect(page.getByText("Total Incidents")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Incident dashboard" })).toBeVisible();
 
   await page.getByRole("link", { name: "All Incidents" }).click();
   await expect(page.getByRole("heading", { name: "Incident Management" })).toBeVisible();

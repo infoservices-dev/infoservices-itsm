@@ -39,6 +39,8 @@ export interface IncidentListQuery {
   updatedOnFrom?: string;
   updatedOnTo?: string;
   view?: "all" | "mine" | "unassigned";
+  assignmentGroupId?: string;
+  categoryId?: string;
 }
 
 function parseDateBound(value: string, endOfDay: boolean): Date {
@@ -111,6 +113,10 @@ export function buildIncidentWhere(query: IncidentListQuery, user: Authenticated
   }
   if (query.severity) and.push({ severity: query.severity });
   if (query.priority) and.push({ priority: query.priority });
+  if (query.assignmentGroupId === "unassigned") and.push({ assignmentGroupId: null });
+  else if (query.assignmentGroupId) and.push({ assignmentGroupId: query.assignmentGroupId });
+  if (query.categoryId === "unassigned") and.push({ categoryId: null });
+  else if (query.categoryId) and.push({ categoryId: query.categoryId });
   if (query.assignedTo === "unassigned") and.push({ assignedToId: null });
   else if (query.assignedTo) and.push({ assignedToId: query.assignedTo });
   const assignedOn = dateRange(query.assignedOnFrom, query.assignedOnTo);

@@ -35,12 +35,15 @@ export function buildWhere(query: ChangeQueryDto, user: AuthenticatedUser): Pris
   if (query.shortDescription) where.shortDescription = { contains: query.shortDescription, mode: "insensitive" };
   if (query.type) where.type = query.type;
   if (query.categoryId) where.categoryId = query.categoryId;
-  if (query.riskLevel) where.riskLevel = query.riskLevel;
+  if (query.riskLevel === "UNSET") where.riskLevel = null;
+  else if (query.riskLevel) where.riskLevel = query.riskLevel;
   if (query.impact) where.businessImpact = query.impact;
   if (query.priority) where.priority = query.priority as Prisma.EnumChangePriorityFilter["equals"];
   if (query.requestedById) where.requestedById = query.requestedById;
   if (query.assignedToId) where.assignedToId = query.assignedToId;
-  if (query.assignmentGroupId) where.assignmentGroupId = query.assignmentGroupId;
+  if (query.assignmentGroupId === "unassigned") where.assignmentGroupId = null;
+  else if (query.assignmentGroupId) where.assignmentGroupId = query.assignmentGroupId;
+  if (query.implementationOutcome) where.implementationOutcome = query.implementationOutcome;
   if (query.approvalStatus) where.approvalStatus = query.approvalStatus as Prisma.EnumChangeApprovalStatusFilter["equals"];
   if (query.state?.length) where.state = { in: query.state };
   if (query.plannedStartFrom || query.plannedStartTo) {
@@ -58,7 +61,6 @@ export function buildWhere(query: ChangeQueryDto, user: AuthenticatedUser): Pris
     where.updatedAt = { gte: bound(query.updatedFrom, false), lte: bound(query.updatedTo, true) };
   }
   if (query.relatedIncidentId) where.relatedIncidentId = query.relatedIncidentId;
-  if (query.relatedProblemId) where.relatedProblemId = query.relatedProblemId;
   if (query.view === "mine") {
     and.push({ OR: [{ requestedById: user.id }, { assignedToId: user.id }, { changeOwnerId: user.id }, { implementationLeadId: user.id }] });
   }

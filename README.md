@@ -1,6 +1,6 @@
 # ITSM
 
-Enterprise IT service management application. Incident Management and Change Management share one React UI, one NestJS API, and one PostgreSQL database. Problem records are a short list used to link changes. Major Incident Management is still a coming-soon page.
+Enterprise IT service management application. Incident Management, Major Incident Management, and Change Management share one React UI, one NestJS API, and one PostgreSQL database. Problem records are a short list used to link changes and corrective actions.
 
 ## Stack
 
@@ -51,6 +51,10 @@ Development accounts use the password `ChangeMe!Dev1`. These accounts are for lo
 | cab.member@itsm.local | CAB Member |
 | implementer@itsm.local | Implementation Lead |
 | auditor@itsm.local | Change Auditor |
+| major.manager@itsm.local | Major Incident Manager |
+| commander@itsm.local | Incident Commander |
+| pir.reviewer@itsm.local | PIR Reviewer |
+| comms.coord@itsm.local | Communications Coordinator |
 
 The seed resets every local user's password to `ChangeMe!Dev1`. It refuses to run when `NODE_ENV=production` or when the database name is not `itsm` or `itsm_test`.
 

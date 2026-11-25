@@ -50,3 +50,9 @@ export const OPEN_STATUSES: IncidentStatus[] = [
 export function isTerminalStatus(status: IncidentStatus): boolean {
   return status === IncidentStatus.CLOSED || status === IncidentStatus.CANCELLED;
 }
+
+export const RESOLVED_AUTO_CLOSE_HOURS = 48;
+
+export function resolvedAutoCloseCutoff(now = new Date(), hours = RESOLVED_AUTO_CLOSE_HOURS): Date {
+  return new Date(now.getTime() - hours * 60 * 60 * 1000);
+}

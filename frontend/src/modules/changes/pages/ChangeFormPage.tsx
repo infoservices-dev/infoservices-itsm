@@ -26,7 +26,6 @@ interface ChangeRecord extends ChangeFormValues {
   assignedTo: Person | null;
   rollbackOwner: Person | null;
   relatedIncident: { id: string; ticketNumber: string; shortDescription: string } | null;
-  relatedProblem: { id: string; number: string; shortDescription: string } | null;
   affectedCis: Array<{ configurationItemId: string }>;
   affectedServices: Array<{ businessServiceId: string }>;
   createdBy: Person | null;
@@ -79,7 +78,7 @@ export function ChangeFormPage() {
   const allowNavigation = useRef(false);
   const form = useForm<ChangeFormValues>({
     resolver: zodResolver(changeFormSchema),
-    defaultValues: { ...emptyChangeForm, relatedIncidentId: search.get("incidentId") ?? "", relatedProblemId: search.get("problemId") ?? "" },
+    defaultValues: { ...emptyChangeForm, relatedIncidentId: search.get("incidentId") ?? "" },
   });
   const blocker = useBlocker(() => form.formState.isDirty && !allowNavigation.current);
   const existing = useQuery({
@@ -114,7 +113,6 @@ export function ChangeFormPage() {
       businessServiceId: record.businessServiceId ?? "",
       configurationItemId: record.configurationItemId ?? "",
       relatedIncidentId: record.relatedIncidentId ?? "",
-      relatedProblemId: record.relatedProblemId ?? "",
       emergencyJustification: record.emergencyJustification ?? "",
       businessImpact: record.businessImpact ?? "",
       technicalImpact: record.technicalImpact ?? "",
@@ -273,7 +271,6 @@ export function ChangeFormPage() {
             {(items.data ?? []).map((item) => <MenuItem key={item.id} value={item.id}>{item.name}</MenuItem>)}
           </TextField>
           <RecordLookup label="Related incident" resource="incidents" value={form.watch("relatedIncidentId") ?? ""} initialLabel={existing.data?.relatedIncident ? `${existing.data.relatedIncident.ticketNumber} · ${existing.data.relatedIncident.shortDescription}` : undefined} onChange={(value) => form.setValue("relatedIncidentId", value, { shouldDirty: true })} />
-          <RecordLookup label="Related problem" resource="problems" value={form.watch("relatedProblemId") ?? ""} initialLabel={existing.data?.relatedProblem ? `${existing.data.relatedProblem.number} · ${existing.data.relatedProblem.shortDescription}` : undefined} onChange={(value) => form.setValue("relatedProblemId", value, { shouldDirty: true })} />
         </Section>
 
         <Section title="Risk and impact">

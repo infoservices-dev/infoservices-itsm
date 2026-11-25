@@ -1,9 +1,10 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleDestroy, OnModuleInit } from "@nestjs/common";
 import {
   HistoryActionType,
   Impact,
   Incident,
   IncidentStatus,
+  NoteType,
   Prisma,
   Priority,
   Severity,
@@ -18,11 +19,22 @@ import { ConfigurationService } from "../configuration/configuration.service";
 import { NotesService } from "../notes/notes.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import { canCreateIncident, canTransitionTo, canViewIncident, isRequesterOnly, permissionsFor } from "./domain/incident-access";
-import { isTerminalStatus, isTransitionAllowed, OPEN_STATUSES } from "./domain/incident-rules";
+import { isTerminalStatus, isTransitionAllowed, OPEN_STATUSES, resolvedAutoCloseCutoff } from "./domain/incident-rules";
 import { buildIncidentOrder, buildIncidentWhere, IncidentListQuery } from "./domain/incident-query";
 import { AssignIncidentDto, IncidentFieldsDto, UpdateIncidentDto, UpdateStatusDto } from "./dto/incident.dto";
 import { detailInclude, listInclude, presentDetail, presentListItem } from "./incident.presenter";
 import { TicketNumberService } from "./ticket-number.service";
+import { MajorIncidentsService } from "../major-incidents/major-incidents.service";
+import { isQualifyingPriority } from "../major-incidents/major-incident.engine";
+
+function bucketMonths(dates: Date[]): Array<{ month: string; count: number }> {
+  const counts = new Map<string, number>();
+  for (const date of dates) {
+    const month = date.toISOString().slice(0, 7);
+    counts.set(month, (counts.get(month) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort(([left], [right]) => left.localeCompare(right)).map(([month, count]) => ({ month, count }));
+}
 
 const TRACKED = [
   "shortDescription",
@@ -52,7 +64,10 @@ const TRACKED = [
 type TrackedField = (typeof TRACKED)[number];
 
 @Injectable()
-export class IncidentsService {
+export class IncidentsService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(IncidentsService.name);
+  private autoCloseTimer: ReturnType<typeof setInterval> | null = null;
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly tickets: TicketNumberService,
@@ -61,7 +76,49 @@ export class IncidentsService {
     private readonly audit: AuditService,
     private readonly notes: NotesService,
     private readonly notifications: NotificationsService,
+    private readonly majorIncidents: MajorIncidentsService,
   ) {}
+
+  async onModuleInit(): Promise<void> {
+    if (process.env.NODE_ENV === "test") return;
+    await this.closeResolvedIncidents();
+    this.autoCloseTimer = setInterval(() => {
+      void this.closeResolvedIncidents().catch((error: unknown) => {
+        this.logger.error("Automatic close of resolved incidents failed", error instanceof Error ? error.stack : String(error));
+      });
+    }, 15 * 60 * 1000);
+  }
+
+  onModuleDestroy(): void {
+    if (this.autoCloseTimer) clearInterval(this.autoCloseTimer);
+  }
+
+  async closeResolvedIncidents(now = new Date()): Promise<number> {
+    const cutoff = resolvedAutoCloseCutoff(now);
+    const due = await this.prisma.incident.findMany({
+      where: { status: IncidentStatus.RESOLVED, resolvedOn: { lte: cutoff }, archivedAt: null },
+      select: { id: true, version: true, updatedById: true },
+    });
+    let closed = 0;
+    for (const incident of due) {
+      const saved = await this.prisma.$transaction(async (tx) => {
+        const result = await tx.incident.updateMany({
+          where: { id: incident.id, status: IncidentStatus.RESOLVED, resolvedOn: { lte: cutoff }, version: incident.version },
+          data: { status: IncidentStatus.CLOSED, updatedById: incident.updatedById, version: { increment: 1 } },
+        });
+        if (result.count !== 1) return 0;
+        await this.audit.record(tx, incident.id, incident.updatedById, [{
+          fieldName: "status",
+          oldValue: IncidentStatus.RESOLVED,
+          newValue: IncidentStatus.CLOSED,
+          actionType: HistoryActionType.CLOSED,
+        }]);
+        return 1;
+      });
+      closed += saved;
+    }
+    return closed;
+  }
 
   async list(query: IncidentListQuery, user: AuthenticatedUser) {
     const page = query.page ?? 1;
@@ -83,13 +140,46 @@ export class IncidentsService {
 
   async summary(query: IncidentListQuery, user: AuthenticatedUser) {
     const where = buildIncidentWhere({ view: query.view }, user);
-    const [total, open, inProgress, resolved] = await Promise.all([
+    const [total, open, inProgress, resolved, byStatus, byPriority, bySeverity, byGroup, byCategory, created] = await Promise.all([
       this.prisma.incident.count({ where }),
       this.prisma.incident.count({ where: { AND: [where, { status: { in: OPEN_STATUSES } }] } }),
       this.prisma.incident.count({ where: { AND: [where, { status: IncidentStatus.IN_PROGRESS }] } }),
       this.prisma.incident.count({ where: { AND: [where, { status: IncidentStatus.RESOLVED }] } }),
+      this.prisma.incident.groupBy({ by: ["status"], where, _count: { _all: true } }),
+      this.prisma.incident.groupBy({ by: ["priority"], where, _count: { _all: true } }),
+      this.prisma.incident.groupBy({ by: ["severity"], where, _count: { _all: true } }),
+      this.prisma.incident.groupBy({ by: ["assignmentGroupId"], where, _count: { _all: true } }),
+      this.prisma.incident.groupBy({ by: ["categoryId"], where, _count: { _all: true } }),
+      this.prisma.incident.findMany({ where, select: { createdAt: true } }),
     ]);
-    return { data: { total, open, inProgress, resolved } };
+    const [groups, categories] = await Promise.all([
+      this.prisma.assignmentGroup.findMany({ select: { id: true, name: true } }),
+      this.prisma.incidentCategory.findMany({ select: { id: true, name: true } }),
+    ]);
+    const groupName = new Map(groups.map((group) => [group.id, group.name]));
+    const categoryName = new Map(categories.map((category) => [category.id, category.name]));
+    return {
+      data: {
+        total,
+        open,
+        inProgress,
+        resolved,
+        byStatus: byStatus.map((row) => ({ status: row.status, count: row._count._all })),
+        byPriority: byPriority.map((row) => ({ priority: row.priority, count: row._count._all })),
+        bySeverity: bySeverity.map((row) => ({ severity: row.severity, count: row._count._all })),
+        byAssignmentGroup: byGroup.map((row) => ({
+          id: row.assignmentGroupId,
+          name: row.assignmentGroupId ? groupName.get(row.assignmentGroupId) ?? "Unknown" : "Unassigned",
+          count: row._count._all,
+        })),
+        byCategory: byCategory.map((row) => ({
+          id: row.categoryId,
+          name: row.categoryId ? categoryName.get(row.categoryId) ?? "Unknown" : "Unassigned",
+          count: row._count._all,
+        })),
+        byMonth: bucketMonths(created.map((row) => row.createdAt)),
+      },
+    };
   }
 
   async exportCsv(query: IncidentListQuery, user: AuthenticatedUser): Promise<string> {
@@ -198,6 +288,7 @@ export class IncidentsService {
           link: `/incidents/${incident.id}`,
         });
       }
+      await this.majorIncidents.syncFromIncident(tx, incident, user.id, "CREATED");
       return incident.id;
     });
     return { data: await this.load(this.prisma, createdId, user) };
@@ -213,12 +304,20 @@ export class IncidentsService {
   }
 
   async changeStatus(id: string, dto: UpdateStatusDto, user: AuthenticatedUser) {
-    return this.update(id, {
-      version: dto.version,
-      status: dto.status,
-      resolutionCode: dto.resolutionCode,
-      resolutionNotes: dto.resolutionNotes,
-    }, user);
+    await this.prisma.$transaction(async (tx) => {
+      const current = await this.requireMutable(tx, id, user, dto.version);
+      const reopening = current.status === IncidentStatus.RESOLVED && dto.status === IncidentStatus.IN_PROGRESS;
+      const comment = dto.additionalComment?.trim() ?? "";
+      if (reopening && comment.length < 5) {
+        throw new BadRequestException("Additional comments are required to reopen an incident.");
+      }
+      const next = await this.merge(tx, current, dto, user);
+      await this.persist(tx, current, next, user, dto.version);
+      if (reopening) {
+        await this.notes.add(user, id, { noteType: NoteType.ADDITIONAL_COMMENT, content: comment }, tx);
+      }
+    });
+    return { data: await this.load(this.prisma, id, user) };
   }
 
   async assign(id: string, dto: AssignIncidentDto, user: AuthenticatedUser) {
@@ -363,6 +462,14 @@ export class IncidentsService {
         link: `/incidents/${current.id}`,
       });
     }
+    const trigger = !isQualifyingPriority(current.priority) && isQualifyingPriority(next.priority)
+      ? "UPGRADED"
+      : isQualifyingPriority(current.priority) && !isQualifyingPriority(next.priority)
+        ? "DOWNGRADED"
+        : current.priority !== next.priority
+          ? "PRIORITY_CHANGED"
+          : "UPDATED";
+    await this.majorIncidents.syncFromIncident(tx, next, user.id, trigger);
     if (next.status === IncidentStatus.RESOLVED && current.status !== IncidentStatus.RESOLVED && next.callerId && next.callerId !== user.id) {
       await this.notifications.notify(tx, {
         userId: next.callerId,

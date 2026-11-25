@@ -7,6 +7,7 @@ import { NotifyProvider } from "./app/notify";
 import { AuthProvider } from "./modules/auth/AuthContext";
 import { router } from "./routes/router";
 import { theme } from "./theme/theme";
+import "./theme/fonts.css";
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },

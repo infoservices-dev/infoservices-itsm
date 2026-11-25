@@ -3,8 +3,8 @@
 The repository is a modular monolith with separate frontend and backend applications.
 
 ```
-frontend/src/modules   feature UI (dashboard, incidents, changes, admin, coming-soon modules)
-backend/src/modules    feature APIs (auth, users, incidents, changes, configuration, attachments)
+frontend/src/modules   feature UI (dashboard, incidents, major incidents, changes, admin)
+backend/src/modules    feature APIs (auth, users, incidents, major incidents, changes, configuration, attachments)
 database/prisma        schema, migrations, seed
 ```
 
@@ -58,6 +58,12 @@ Change state, risk, approval, rollback, and PIR rules are rows in the database. 
 
 Incident detail includes `relatedChanges`. Change workflow never updates the incident status.
 
+## Major Incident Management
+
+Creating or updating an incident calculates priority inside the incident transaction, then calls `syncMajorIncident`. P1 and P2 priorities insert one major incident linked by a unique `source_incident_id`. A later priority change updates that same row. A downgrade sets `review_required` and leaves the major incident in place. The same transaction writes a `major_incident_outbox` row. `POST /api/v1/major-incidents/outbox/retry` replays pending and failed rows. See [MAJOR-INCIDENTS.md](MAJOR-INCIDENTS.md).
+
+Resolving a major incident adds a comment to each linked incident and does not close those incidents.
+
 ## Other modules
 
-Major Incident Management is a coming-soon page. Problems are a minimal record (`number`, short description, state) with `GET /api/v1/problems` and `GET /api/v1/problems/:id`.
+Problems are a minimal record (`number`, short description, state) with `GET /api/v1/problems` and `GET /api/v1/problems/:id`. Corrective actions can point at a problem or a change.

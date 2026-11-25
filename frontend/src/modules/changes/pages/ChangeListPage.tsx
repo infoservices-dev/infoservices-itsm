@@ -198,20 +198,6 @@ export function ChangeListPage() {
           ))}
         </Box>
       )}
-      {summary.data && (
-        <Box sx={{ display: "grid", gridTemplateColumns: { md: "1fr 1fr 1fr" }, gap: 1 }}>
-          <Bars title="By status" rows={summary.data.byStatus.map((row) => ({ label: row.state, count: row.count }))} />
-          <Bars title="By type" rows={summary.data.byType.map((row) => ({ label: row.type, count: row.count }))} />
-          <Bars title="By risk" rows={summary.data.byRisk.map((row) => ({ label: row.risk ?? "Unset", count: row.count }))} />
-          <Bars title="By group" rows={summary.data.byAssignmentGroup.map((row) => ({ label: row.groupName, count: row.count }))} />
-          <Bars title="By month" rows={summary.data.byMonth.map((row) => ({ label: String(row.month).slice(0, 7), count: row.count }))} />
-          <Bars title="Success vs failed" rows={[
-            { label: "Success", count: summary.data.successVsFailed.success },
-            { label: "Partial", count: summary.data.successVsFailed.partial },
-            { label: "Failed", count: summary.data.successVsFailed.failed },
-          ]} />
-        </Box>
-      )}
       <Paper sx={{ overflow: "auto" }}>
         {list.isFetching && <LinearProgress />}
         {list.isError && <Alert severity="error">{errorMessage(list.error)}</Alert>}
@@ -321,7 +307,7 @@ function DateRange({ prefix, from, to, onChange }: { prefix: string; from: strin
 function MiniTable({ title, rows, onOpen }: { title: string; rows: ChangeRow[]; onOpen: (id: string) => void }) {
   return (
     <Paper sx={{ p: 1.5 }}>
-      <Typography variant="subtitle2" sx={{ mb: 1 }}>{title}</Typography>
+      <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 700 }}>{title}</Typography>
       {rows.length === 0 && <Typography variant="body2" color="text.secondary">None</Typography>}
       {rows.map((row) => (
         <Box key={row.id} sx={{ display: "flex", justifyContent: "space-between", gap: 1, py: 0.5 }}>
@@ -343,18 +329,3 @@ function SelectFilter({ value, onChange, options, labels, label }: { value: stri
   );
 }
 
-function Bars({ title, rows }: { title: string; rows: Array<{ label: string; count: number }> }) {
-  const max = Math.max(1, ...rows.map((row) => row.count));
-  return (
-    <Paper sx={{ p: 1.5 }}>
-      <Typography variant="subtitle2" gutterBottom>{title}</Typography>
-      {rows.filter((row) => row.count > 0).map((row) => (
-        <Box key={row.label} sx={{ display: "grid", gridTemplateColumns: "110px 1fr 24px", gap: 1, alignItems: "center", mb: 0.5 }}>
-          <Typography variant="caption" noWrap>{row.label}</Typography>
-          <Box sx={{ height: 8, bgcolor: "action.hover", borderRadius: 1 }}><Box sx={{ width: `${(row.count / max) * 100}%`, height: "100%", bgcolor: "primary.main", borderRadius: 1 }} /></Box>
-          <Typography variant="caption">{row.count}</Typography>
-        </Box>
-      ))}
-    </Paper>
-  );
-}

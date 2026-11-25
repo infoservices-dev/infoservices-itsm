@@ -89,7 +89,6 @@ interface ChangeDetail {
   businessService: { name: string } | null;
   configurationItem: { name: string } | null;
   relatedIncident: { id: string; ticketNumber: string; shortDescription: string } | null;
-  relatedProblem: { id: string; number: string; shortDescription: string } | null;
   affectedCis: Array<{ configurationItem: { name: string } }>;
   affectedServices: Array<{ businessService: { name: string } }>;
   approvals: Approval[];
@@ -210,7 +209,6 @@ export function ChangeDetailPage() {
               ["Affected services", record.affectedServices.map((item) => item.businessService.name).join(", ") || "—"],
               ["Affected CIs", record.affectedCis.map((item) => item.configurationItem.name).join(", ") || "—"],
               ["Related incident", record.relatedIncident ? `${record.relatedIncident.ticketNumber} ${record.relatedIncident.shortDescription}` : "—"],
-              ["Related problem", record.relatedProblem ? `${record.relatedProblem.number} ${record.relatedProblem.shortDescription}` : "—"],
               ["Emergency justification", record.emergencyJustification ?? "—"],
             ]} />
             {record.relatedIncident && <Button component={RouterLink} to={`/incidents/${record.relatedIncident.id}`}>Open incident</Button>}

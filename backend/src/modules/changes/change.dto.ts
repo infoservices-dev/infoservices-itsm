@@ -14,6 +14,7 @@ import {
   MaxLength,
   Min,
   MinLength,
+  ValidateIf,
 } from "class-validator";
 import {
   ApprovalType,
@@ -73,12 +74,13 @@ export class ChangeQueryDto {
   @IsOptional() @IsString() shortDescription?: string;
   @IsOptional() @IsEnum(ChangeType) type?: ChangeType;
   @IsOptional() @IsUUID() categoryId?: string;
-  @IsOptional() @IsEnum(RiskLevel) riskLevel?: RiskLevel;
+  @IsOptional() @ValidateIf((_, value) => value !== "UNSET") @IsEnum(RiskLevel) riskLevel?: RiskLevel | "UNSET";
   @IsOptional() @IsEnum(ImpactLevel) impact?: ImpactLevel;
   @IsOptional() @IsString() priority?: string;
   @IsOptional() @IsUUID() requestedById?: string;
   @IsOptional() @IsUUID() assignedToId?: string;
-  @IsOptional() @IsUUID() assignmentGroupId?: string;
+  @IsOptional() @ValidateIf((_, value) => value !== "unassigned") @IsUUID() assignmentGroupId?: string;
+  @IsOptional() @IsEnum(ImplementationOutcome) implementationOutcome?: ImplementationOutcome;
   @IsOptional() @IsString() approvalStatus?: string;
   @IsOptional() @Transform(toStringArray) @IsArray() @IsEnum(ChangeState, { each: true }) state?: ChangeState[];
   @IsOptional() @IsDateString() plannedStartFrom?: string;
@@ -97,7 +99,6 @@ export class ChangeQueryDto {
   @IsOptional() @Transform(toInt) @IsIn([10, 25, 50, 100]) pageSize?: number;
   @IsOptional() @IsIn(CHANGE_VIEWS) view?: (typeof CHANGE_VIEWS)[number];
   @IsOptional() @IsUUID() relatedIncidentId?: string;
-  @IsOptional() @IsUUID() relatedProblemId?: string;
 }
 
 export class CreateChangeDto {
@@ -112,7 +113,6 @@ export class CreateChangeDto {
   @IsOptional() @Transform(blankToUndefined) @IsUUID() businessServiceId?: string;
   @IsOptional() @Transform(blankToUndefined) @IsUUID() configurationItemId?: string;
   @IsOptional() @Transform(blankToUndefined) @IsUUID() relatedIncidentId?: string;
-  @IsOptional() @Transform(blankToUndefined) @IsUUID() relatedProblemId?: string;
   @IsOptional() @IsEnum(ImpactLevel) businessImpact?: ImpactLevel;
   @IsOptional() @IsEnum(ImpactLevel) technicalImpact?: ImpactLevel;
   @IsOptional() @IsEnum(Urgency) urgency?: Urgency;

@@ -1,5 +1,5 @@
 import { Impact, IncidentStatus, Priority, Urgency } from "../../../generated/prisma/client";
-import { formatTicketNumber, isTransitionAllowed, resolvePriority } from "./incident-rules";
+import { formatTicketNumber, isTransitionAllowed, resolvedAutoCloseCutoff, resolvePriority } from "./incident-rules";
 
 const matrix = [
   { impact: Impact.HIGH, urgency: Urgency.HIGH, calculatedPriority: Priority.P1, isActive: true },
@@ -35,5 +35,12 @@ describe("incident rules", () => {
     expect(isTransitionAllowed(rules, IncidentStatus.NEW, IncidentStatus.ASSIGNED)).toBe(true);
     expect(isTransitionAllowed(rules, IncidentStatus.NEW, IncidentStatus.CLOSED)).toBe(false);
     expect(isTransitionAllowed(rules, IncidentStatus.NEW, IncidentStatus.NEW)).toBe(true);
+  });
+
+  it("closes a resolved incident 48 hours after it was resolved", () => {
+    const resolvedOn = new Date("2026-11-23T08:00:00.000Z");
+    const cutoff = resolvedAutoCloseCutoff(new Date("2026-11-25T08:00:00.000Z"));
+    expect(resolvedOn.getTime()).toBe(cutoff.getTime());
+    expect(resolvedOn.getTime()).toBeGreaterThan(resolvedAutoCloseCutoff(new Date("2026-11-25T07:59:00.000Z")).getTime());
   });
 });

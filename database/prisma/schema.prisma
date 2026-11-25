@@ -79,6 +79,13 @@ enum RoleName {
   CAB_MEMBER
   IMPLEMENTATION_LEAD
   CHANGE_AUDITOR
+  MAJOR_INCIDENT_MANAGER
+  INCIDENT_COMMANDER
+  TECHNICAL_LEAD
+  SUPPORT_ENGINEER
+  COMMUNICATIONS_COORDINATOR
+  BUSINESS_STAKEHOLDER
+  PIR_REVIEWER
 }
 
 model User {
@@ -127,6 +134,25 @@ model User {
   cabAgendaDecisions  CabAgendaItem[] @relation("AgendaDecidedBy")
   cabDecisions        CabDecision[] @relation("CabDecidedBy")
   changeAttachments   ChangeAttachment[]
+  majorIncidentsDeclared MajorIncident[] @relation("MiDeclaredBy")
+  majorIncidentsCommanded MajorIncident[] @relation("MiCommander")
+  majorIncidentsTechnical MajorIncident[] @relation("MiTechnicalLead")
+  majorIncidentsCreated MajorIncident[] @relation("MiCreatedBy")
+  majorIncidentsUpdated MajorIncident[] @relation("MiUpdatedBy")
+  majorIncidentsResolved MajorIncident[] @relation("MiResolvedBy")
+  majorTeamMemberships MajorIncidentTeamMember[]
+  majorTasksAssigned MajorIncidentTask[] @relation("MajorTaskAssignee")
+  majorNotes MajorIncidentNote[]
+  majorCommunications MajorIncidentCommunication[]
+  majorHistory MajorIncidentHistory[]
+  majorInvestigations MajorIncidentInvestigation[]
+  majorDecisions MajorIncidentDecision[]
+  majorBridges MajorIncidentBridge[]
+  majorPirsOwned MajorIncidentPir[] @relation("PirOwner")
+  majorPirsApproved MajorIncidentPir[] @relation("PirApprover")
+  majorActionsOwned MajorIncidentAction[]
+  majorAttachments MajorIncidentAttachment[]
+  majorRelatedLinks MajorIncidentRelatedIncident[]
 
   @@index([isActive])
   @@map("users")
@@ -165,6 +191,9 @@ model AssignmentGroup {
   implementationChanges ChangeRequest[] @relation("ImplementationGroup")
   changeTasks ChangeTask[]
   approvalSteps ApprovalPolicyStep[]
+  majorIncidents MajorIncident[]
+  majorTeamGroups MajorIncidentTeamMember[]
+  majorActions MajorIncidentAction[]
 
   @@map("assignment_groups")
 }
@@ -197,6 +226,8 @@ model IncidentCategory {
   children               IncidentCategory[] @relation("CategoryTree")
   incidentsAsCategory    Incident[]         @relation("IncidentCategory")
   incidentsAsSubcategory Incident[]         @relation("IncidentSubcategory")
+  majorIncidents         MajorIncident[]    @relation("MajorCategory")
+  majorSubcategories     MajorIncident[]    @relation("MajorSubcategory")
 
   @@index([parentId])
   @@map("incident_categories")
@@ -215,6 +246,7 @@ model ConfigurationItem {
   affectedChangeLinks ChangeAffectedCi[]
   maintenanceWindows MaintenanceWindow[]
   blackoutPeriods BlackoutPeriod[]
+  majorIncidents MajorIncident[]
 
   @@index([ciType])
   @@map("configuration_items")
@@ -232,6 +264,7 @@ model BusinessService {
   affectedChangeLinks ChangeAffectedService[]
   maintenanceWindows MaintenanceWindow[]
   blackoutPeriods BlackoutPeriod[]
+  majorIncidents MajorIncident[]
 
   @@map("business_services")
 }
@@ -319,6 +352,8 @@ model Incident {
   attachments       IncidentAttachment[]
   history           IncidentHistory[]
   changes           ChangeRequest[]
+  majorIncident     MajorIncident? @relation("SourceIncident")
+  majorLinks        MajorIncidentRelatedIncident[]
 
   @@index([status])
   @@index([priority])
@@ -508,13 +543,6 @@ enum PirResult {
   UNSUCCESSFUL
 }
 
-enum ProblemState {
-  NEW
-  ASSESSED
-  RESOLVED
-  CLOSED
-}
-
 enum CabMeetingStatus {
   SCHEDULED
   IN_PROGRESS
@@ -527,18 +555,6 @@ enum CabDecisionType {
   REJECT
   DEFER
   MORE_INFO
-}
-
-model Problem {
-  id               String       @id @default(uuid()) @db.Uuid
-  number           String       @unique
-  shortDescription String       @map("short_description")
-  state            ProblemState @default(NEW)
-  createdAt        DateTime     @default(now()) @map("created_at")
-  updatedAt        DateTime     @updatedAt @map("updated_at")
-  changes          ChangeRequest[]
-
-  @@map("problems")
 }
 
 model ChangeCategory {
@@ -584,7 +600,6 @@ model ChangeRequest {
   businessServiceId          String?               @db.Uuid @map("business_service_id")
   configurationItemId        String?               @db.Uuid @map("configuration_item_id")
   relatedIncidentId          String?               @db.Uuid @map("related_incident_id")
-  relatedProblemId           String?               @db.Uuid @map("related_problem_id")
   businessImpact             ImpactLevel?          @map("business_impact")
   technicalImpact            ImpactLevel?          @map("technical_impact")
   urgency                    Urgency?
@@ -645,7 +660,6 @@ model ChangeRequest {
   businessService     BusinessService? @relation(fields: [businessServiceId], references: [id])
   configurationItem   ConfigurationItem? @relation("PrimaryCi", fields: [configurationItemId], references: [id])
   relatedIncident     Incident?        @relation(fields: [relatedIncidentId], references: [id])
-  relatedProblem      Problem?         @relation(fields: [relatedProblemId], references: [id])
   assignmentGroup     AssignmentGroup? @relation("AssignmentGroup", fields: [assignmentGroupId], references: [id])
   implementationGroup AssignmentGroup? @relation("ImplementationGroup", fields: [implementationGroupId], references: [id])
   changeOwner         User?            @relation("ChangeOwner", fields: [changeOwnerId], references: [id])
@@ -668,6 +682,8 @@ model ChangeRequest {
   pir                 ChangePir?
   attachments         ChangeAttachment[]
   agendaItems         CabAgendaItem[]
+  majorInvestigations MajorIncidentInvestigation[]
+  majorActions        MajorIncidentAction[] @relation("ActionChange")
 
   @@index([state])
   @@index([type])
@@ -682,7 +698,6 @@ model ChangeRequest {
   @@index([requestedById])
   @@index([assignedToId])
   @@index([relatedIncidentId])
-  @@index([relatedProblemId])
   @@map("change_requests")
 }
 
@@ -1071,4 +1086,480 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@map("audit_logs")
+}
+
+enum MajorIncidentState {
+  NEW
+  DECLARED
+  ACKNOWLEDGED
+  INVESTIGATING
+  MITIGATING
+  MONITORING
+  RESOLVED
+  PENDING_PIR
+  CLOSED
+  CANCELLED
+}
+
+enum DeclarationType {
+  AUTOMATIC_P1
+  AUTOMATIC_P2
+  MANUAL
+  CORRELATED
+}
+
+enum MajorTeamRole {
+  INCIDENT_COMMANDER
+  TECHNICAL_LEAD
+  APPLICATION_SUPPORT_LEAD
+  INFRASTRUCTURE_LEAD
+  NETWORK_SUPPORT_LEAD
+  DATABASE_SUPPORT_LEAD
+  SECURITY_REPRESENTATIVE
+  BUSINESS_REPRESENTATIVE
+  COMMUNICATIONS_COORDINATOR
+  SUPPORT_ENGINEER
+}
+
+enum ParticipationStatus {
+  ASSIGNED
+  ACKNOWLEDGED
+  ACTIVE
+  RELEASED
+}
+
+enum MajorNoteVisibility {
+  INTERNAL
+  TEAM
+  STAKEHOLDER
+  RESOLUTION
+  DECISION
+}
+
+enum CommunicationStatus {
+  DRAFT
+  SENT
+  FAILED
+}
+
+enum MajorPirStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  SUBMITTED
+  APPROVED
+}
+
+enum MajorActionType {
+  CORRECTIVE
+  PREVENTIVE
+}
+
+enum MajorActionStatus {
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum MajorOutboxStatus {
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+enum SlaMetric {
+  ACKNOWLEDGE
+  ASSIGN_COMMANDER
+  START_INVESTIGATION
+  START_MITIGATION
+  RESTORE_SERVICE
+  COMPLETE_PIR
+}
+
+enum SlaNoticeKind {
+  WARNING
+  BREACH
+}
+
+model MajorIncident {
+  id                         String              @id @default(uuid()) @db.Uuid
+  majorIncidentNumber        String              @unique @map("major_incident_number")
+  shortDescription           String              @map("short_description")
+  description                String
+  sourceIncidentId           String?             @unique @db.Uuid @map("source_incident_id")
+  parentMajorIncidentId      String?             @db.Uuid @map("parent_major_incident_id")
+  priority                   Priority
+  severity                   Severity
+  categoryId                 String?             @db.Uuid @map("category_id")
+  subcategoryId              String?             @db.Uuid @map("subcategory_id")
+  businessServiceId          String?             @db.Uuid @map("business_service_id")
+  primaryConfigurationItemId String?             @db.Uuid @map("primary_configuration_item_id")
+  assignmentGroupId          String?             @db.Uuid @map("assignment_group_id")
+  declarationType            DeclarationType     @map("declaration_type")
+  declarationReason          String              @map("declaration_reason")
+  triggerEvent               String              @map("trigger_event")
+  declaredById               String              @db.Uuid @map("declared_by_id")
+  declaredAt                 DateTime            @default(now()) @map("declared_at")
+  incidentCommanderId        String?             @db.Uuid @map("incident_commander_id")
+  commanderAssignedAt        DateTime?           @map("commander_assigned_at")
+  technicalLeadId            String?             @db.Uuid @map("technical_lead_id")
+  businessImpact             String?             @map("business_impact")
+  technicalImpact            String?             @map("technical_impact")
+  customerImpact             String?             @map("customer_impact")
+  impactedUsers              Int                 @default(0) @map("impacted_users")
+  affectedLocations          String?             @map("affected_locations")
+  affectedServices           String?             @map("affected_services")
+  affectedApplications       String?             @map("affected_applications")
+  serviceAvailability        String?             @map("service_availability")
+  estimatedBusinessImpact    String?             @map("estimated_business_impact")
+  impactDescription          String?             @map("impact_description")
+  state                      MajorIncidentState  @default(DECLARED)
+  reviewRequired             Boolean             @default(false) @map("review_required")
+  reviewReason               String?             @map("review_reason")
+  acknowledgedAt             DateTime?           @map("acknowledged_at")
+  investigationStartedAt     DateTime?           @map("investigation_started_at")
+  mitigationStartedAt        DateTime?           @map("mitigation_started_at")
+  serviceRestoredAt          DateTime?           @map("service_restored_at")
+  restorationSummary         String?             @map("restoration_summary")
+  resolutionCode             String?             @map("resolution_code")
+  resolutionNotes            String?             @map("resolution_notes")
+  serviceValidationStatus    String?             @map("service_validation_status")
+  customerConfirmation       String?             @map("customer_confirmation")
+  resolvedById               String?             @db.Uuid @map("resolved_by_id")
+  resolvedAt                 DateTime?           @map("resolved_at")
+  pirRequired                Boolean             @default(true) @map("pir_required")
+  pirStatus                  MajorPirStatus      @default(NOT_STARTED) @map("pir_status")
+  symptoms                   String?
+  workaround                 String?
+  communicationPlan          String?             @map("communication_plan")
+  communicationFrequency     String?             @map("communication_frequency")
+  customerCommunicationRequired Boolean          @default(false) @map("customer_communication_required")
+  escalationLevel            Int                 @default(0) @map("escalation_level")
+  escalationReason           String?             @map("escalation_reason")
+  createdById                String              @db.Uuid @map("created_by_id")
+  createdAt                  DateTime            @default(now()) @map("created_at")
+  updatedById                String              @db.Uuid @map("updated_by_id")
+  updatedAt                  DateTime            @updatedAt @map("updated_at")
+  version                    Int                 @default(1)
+
+  sourceIncident      Incident?            @relation("SourceIncident", fields: [sourceIncidentId], references: [id])
+  parent              MajorIncident?       @relation("MajorIncidentParent", fields: [parentMajorIncidentId], references: [id])
+  children            MajorIncident[]      @relation("MajorIncidentParent")
+  category            IncidentCategory?    @relation("MajorCategory", fields: [categoryId], references: [id])
+  subcategory         IncidentCategory?    @relation("MajorSubcategory", fields: [subcategoryId], references: [id])
+  businessService     BusinessService?     @relation(fields: [businessServiceId], references: [id])
+  configurationItem   ConfigurationItem?   @relation(fields: [primaryConfigurationItemId], references: [id])
+  assignmentGroup     AssignmentGroup?     @relation(fields: [assignmentGroupId], references: [id])
+  declaredBy          User                 @relation("MiDeclaredBy", fields: [declaredById], references: [id])
+  incidentCommander   User?                @relation("MiCommander", fields: [incidentCommanderId], references: [id])
+  technicalLead       User?                @relation("MiTechnicalLead", fields: [technicalLeadId], references: [id])
+  resolvedBy          User?                @relation("MiResolvedBy", fields: [resolvedById], references: [id])
+  createdBy           User                 @relation("MiCreatedBy", fields: [createdById], references: [id])
+  updatedBy           User                 @relation("MiUpdatedBy", fields: [updatedById], references: [id])
+  relatedIncidents    MajorIncidentRelatedIncident[]
+  teamMembers         MajorIncidentTeamMember[]
+  tasks               MajorIncidentTask[]
+  notes               MajorIncidentNote[]
+  communications      MajorIncidentCommunication[]
+  history             MajorIncidentHistory[]
+  investigations      MajorIncidentInvestigation[]
+  decisions           MajorIncidentDecision[]
+  bridges             MajorIncidentBridge[]
+  pir                 MajorIncidentPir?
+  actions             MajorIncidentAction[]
+  attachments         MajorIncidentAttachment[]
+  correlations        MajorIncidentCorrelation[] @relation("CorrelationSource")
+  correlatedFrom      MajorIncidentCorrelation[] @relation("CorrelationTarget")
+  slaNotices          MajorIncidentSlaNotice[]
+
+  @@index([state])
+  @@index([priority])
+  @@index([incidentCommanderId])
+  @@index([assignmentGroupId])
+  @@index([businessServiceId])
+  @@index([createdAt])
+  @@index([declaredAt])
+  @@index([reviewRequired])
+  @@map("major_incidents")
+}
+
+model MajorIncidentRelatedIncident {
+  id              String   @id @default(uuid()) @db.Uuid
+  majorIncidentId String   @db.Uuid @map("major_incident_id")
+  incidentId      String   @db.Uuid @map("incident_id")
+  linkedById      String   @db.Uuid @map("linked_by_id")
+  linkedAt        DateTime @default(now()) @map("linked_at")
+
+  majorIncident MajorIncident @relation(fields: [majorIncidentId], references: [id], onDelete: Cascade)
+  incident      Incident      @relation(fields: [incidentId], references: [id])
+  linkedBy      User          @relation(fields: [linkedById], references: [id])
+
+  @@unique([majorIncidentId, incidentId])
+  @@index([incidentId])
+  @@map("major_incident_related_incidents")
+}
+
+model MajorIncidentTeamMember {
+  id                  String              @id @default(uuid()) @db.Uuid
+  majorIncidentId     String              @db.Uuid @map("major_incident_id")
+  userId              String              @db.Uuid @map("user_id")
+  role                MajorTeamRole
+  assignmentGroupId   String?             @db.Uuid @map("assignment_group_id")
+  assignedAt          DateTime            @default(now()) @map("assigned_at")
+  acknowledgedAt      DateTime?           @map("acknowledged_at")
+  availability        String?
+  responsibilities    String?
+  participationStatus ParticipationStatus @default(ASSIGNED) @map("participation_status")
+
+  majorIncident   MajorIncident    @relation(fields: [majorIncidentId], references: [id], onDelete: Cascade)
+  user            User             @relation(fields: [userId], references: [id])
+  assignmentGroup AssignmentGroup? @relation(fields: [assignmentGroupId], references: [id])
+
+  @@index([majorIncidentId])
+  @@index([userId])
+  @@map("major_incident_team_members")
+}
+
+model MajorIncidentTask {
+  id              String     @id @default(uuid()) @db.Uuid
+  majorIncidentId String     @db.Uuid @map("major_incident_id")
+  number          String
+  title           String
+  description     String?
+  assigneeId      String?    @db.Uuid @map("assignee_id")
+  status          TaskStatus @default(PENDING)
+  dueAt           DateTime?  @map("due_at")
+  completedAt     DateTime?  @map("completed_at")
+  createdAt       DateTime   @default(now()) @map("created_at")
+
+  majorIncident MajorIncident @relation(fields: [majorIncidentId], references: [id], onDelete: Cascade)
+  assignee      User?         @relation("MajorTaskAssignee", fields: [assigneeId], references: [id])
+
+  @@index([majorIncidentId])
+  @@map("major_incident_tasks")
+}
+
+model MajorIncidentNote {
+  id              String              @id @default(uuid()) @db.Uuid
+  majorIncidentId String              @db.Uuid @map("major_incident_id")
+  visibility      MajorNoteVisibility
+  content         String
+  createdById     String              @db.Uuid @map("created_by_id")
+  createdAt       DateTime            @default(now()) @map("created_at")
+
+  majorIncident MajorIncident @relation(fields: [majorIncidentId], references: [id], onDelete: Cascade)
+  createdBy     User          @relation(fields: [createdById], references: [id])
+
+  @@index([majorIncidentId, createdAt])
+  @@map("major_incident_notes")
+}
+
+model MajorIncidentCommunication {
+  id              String              @id @default(uuid()) @db.Uuid
+  majorIncidentId String              @db.Uuid @map("major_incident_id")
+  templateKey     String              @map("template_key")
+  recipientGroup  String              @map("recipient_group")
+  message         String
+  status          CommunicationStatus @default(SENT)
+  createdById     String              @db.Uuid @map("created_by_id")
+  createdAt       DateTime            @default(now()) @map("created_at")
+
+  majorIncident MajorIncident @relation(fields: [majorIncidentId], references: [id], onDelete: Cascade)
+  createdBy     User          @relation(fields: [createdById], references: [id])
+
+  @@index([majorIncidentId, createdAt])
+  @@map("major_incident_communications")
+}
+
+model MajorIncidentHistory {
+  id              String   @id @default(uuid()) @db.Uuid
+  majorIncidentId String   @db.Uuid @map("major_incident_id")
+  fieldName       String   @map("field_name")
+  oldValue        String?  @map("old_value")
+  newValue        String?  @map("new_value")
+  comment         String?
+  changedById     String   @db.Uuid @map("changed_by_id")
+  changedAt       DateTime @default(now()) @map("changed_at")
+
+  majorIncident MajorIncident @relation(fields: [majorIncidentId], references: [id], onDelete: Cascade)
+  changedBy     User          @relation(fields: [changedById], references: [id])
+
+  @@index([majorIncidentId, changedAt])
+  @@map("major_incident_history")
+}
+
+model MajorIncidentInvestigation {
+  id              String   @id @default(uuid()) @db.Uuid
+  majorIncidentId String   @db.Uuid @map("major_incident_id")
+  kind            String
+  notes           String
+  relatedChangeId String?  @db.Uuid @map("related_change_id")
+  createdById     String   @db.Uuid @map("created_by_id")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  majorIncident MajorIncident  @relation(fields: [majorIncidentId], references: [id], onDelete: Cascade)
+  relatedChange ChangeRequest? @relation(fields: [relatedChangeId], references: [id])
+  createdBy     User           @relation(fields: [createdById], references: [id])
+
+  @@index([majorIncidentId, createdAt])
+  @@map("major_incident_investigations")
+}
+
+model MajorIncidentDecision {
+  id              String   @id @default(uuid()) @db.Uuid
+  majorIncidentId String   @db.Uuid @map("major_incident_id")
+  decision        String
+  decidedById     String   @db.Uuid @map("decided_by_id")
+  decidedAt       DateTime @default(now()) @map("decided_at")
+
+  majorIncident MajorIncident @relation(fields: [majorIncidentId], references: [id], onDelete: Cascade)
+  decidedBy     User          @relation(fields: [decidedById], references: [id])
+
+  @@index([majorIncidentId, decidedAt])
+  @@map("major_incident_decisions")
+}
+
+model MajorIncidentBridge {
+  id              String    @id @default(uuid()) @db.Uuid
+  majorIncidentId String    @db.Uuid @map("major_incident_id")
+  bridgeNumber    String    @map("bridge_number")
+  details         String?
+  openedById      String    @db.Uuid @map("opened_by_id")
+  openedAt        DateTime  @default(now()) @map("opened_at")
+  closedAt        DateTime? @map("closed_at")
+
+  majorIncident MajorIncident @relation(fields: [majorIncidentId], references: [id], onDelete: Cascade)
+  openedBy      User          @relation(fields: [openedById], references: [id])
+
+  @@index([majorIncidentId])
+  @@map("major_incident_bridges")
+}
+
+model MajorIncidentPir {
+  id                     String         @id @default(uuid()) @db.Uuid
+  majorIncidentId        String         @unique @db.Uuid @map("major_incident_id")
+  ownerId                String?        @db.Uuid @map("owner_id")
+  pirDate                DateTime?      @map("pir_date")
+  summary                String?
+  rootCause              String?        @map("root_cause")
+  contributingFactors    String?        @map("contributing_factors")
+  detectionGaps          String?        @map("detection_gaps")
+  responseEffectiveness  String?        @map("response_effectiveness")
+  businessImpact         String?        @map("business_impact")
+  customerImpact         String?        @map("customer_impact")
+  recoveryDetails        String?        @map("recovery_details")
+  whatHappened           String?        @map("what_happened")
+  whyItHappened          String?        @map("why_it_happened")
+  whatWentWell           String?        @map("what_went_well")
+  whatWentWrong          String?        @map("what_went_wrong")
+  lessonsLearned         String?        @map("lessons_learned")
+  status                 MajorPirStatus @default(NOT_STARTED)
+  approvedById           String?        @db.Uuid @map("approved_by_id")
+  createdAt              DateTime       @default(now()) @map("created_at")
+  updatedAt              DateTime       @updatedAt @map("updated_at")
+
+  majorIncident MajorIncident @relation(fields: [majorIncidentId], references: [id], onDelete: Cascade)
+  owner         User?         @relation("PirOwner", fields: [ownerId], references: [id])
+  approvedBy    User?         @relation("PirApprover", fields: [approvedById], references: [id])
+  actions       MajorIncidentAction[]
+
+  @@map("major_incident_pirs")
+}
+
+model MajorIncidentAction {
+  id                String            @id @default(uuid()) @db.Uuid
+  majorIncidentId   String            @db.Uuid @map("major_incident_id")
+  pirId             String?           @db.Uuid @map("pir_id")
+  number            String            @unique
+  description       String
+  actionType        MajorActionType   @map("action_type")
+  ownerId           String?           @db.Uuid @map("owner_id")
+  assignmentGroupId String?           @db.Uuid @map("assignment_group_id")
+  priority          Priority          @default(P3)
+  dueDate           DateTime?         @map("due_date")
+  status            MajorActionStatus @default(OPEN)
+  completedAt       DateTime?         @map("completed_at")
+  verification      String?
+  relatedChangeId   String?           @db.Uuid @map("related_change_id")
+  createdAt         DateTime          @default(now()) @map("created_at")
+
+  majorIncident   MajorIncident      @relation(fields: [majorIncidentId], references: [id], onDelete: Cascade)
+  pir             MajorIncidentPir?  @relation(fields: [pirId], references: [id])
+  owner           User?              @relation(fields: [ownerId], references: [id])
+  assignmentGroup AssignmentGroup?   @relation(fields: [assignmentGroupId], references: [id])
+  relatedChange   ChangeRequest?     @relation("ActionChange", fields: [relatedChangeId], references: [id])
+
+  @@index([majorIncidentId])
+  @@index([status])
+  @@map("major_incident_actions")
+}
+
+model MajorIncidentSlaTarget {
+  id            String    @id @default(uuid()) @db.Uuid
+  priority      Priority
+  metric        SlaMetric
+  targetMinutes Int       @map("target_minutes")
+
+  @@unique([priority, metric])
+  @@map("major_incident_sla_targets")
+}
+
+model MajorIncidentSlaNotice {
+  id              String        @id @default(uuid()) @db.Uuid
+  majorIncidentId String        @db.Uuid @map("major_incident_id")
+  metric          SlaMetric
+  kind            SlaNoticeKind
+  createdAt       DateTime      @default(now()) @map("created_at")
+
+  majorIncident MajorIncident @relation(fields: [majorIncidentId], references: [id], onDelete: Cascade)
+
+  @@unique([majorIncidentId, metric, kind])
+  @@map("major_incident_sla_notices")
+}
+
+model MajorIncidentAttachment {
+  id              String   @id @default(uuid()) @db.Uuid
+  majorIncidentId String   @db.Uuid @map("major_incident_id")
+  fileName        String   @map("file_name")
+  storageKey      String   @unique @map("storage_key")
+  contentType     String   @map("content_type")
+  fileSize        Int      @map("file_size")
+  uploadedById    String   @db.Uuid @map("uploaded_by_id")
+  uploadedAt      DateTime @default(now()) @map("uploaded_at")
+
+  majorIncident MajorIncident @relation(fields: [majorIncidentId], references: [id], onDelete: Cascade)
+  uploadedBy    User          @relation(fields: [uploadedById], references: [id])
+
+  @@index([majorIncidentId])
+  @@map("major_incident_attachments")
+}
+
+model MajorIncidentCorrelation {
+  id                     String   @id @default(uuid()) @db.Uuid
+  majorIncidentId        String   @db.Uuid @map("major_incident_id")
+  relatedMajorIncidentId String   @db.Uuid @map("related_major_incident_id")
+  reason                 String
+  score                  Int
+  createdAt              DateTime @default(now()) @map("created_at")
+
+  majorIncident        MajorIncident @relation("CorrelationSource", fields: [majorIncidentId], references: [id], onDelete: Cascade)
+  relatedMajorIncident MajorIncident @relation("CorrelationTarget", fields: [relatedMajorIncidentId], references: [id], onDelete: Cascade)
+
+  @@unique([majorIncidentId, relatedMajorIncidentId])
+  @@map("major_incident_correlations")
+}
+
+model MajorIncidentOutbox {
+  id          String             @id @default(uuid()) @db.Uuid
+  incidentId  String             @db.Uuid @map("incident_id")
+  trigger     String
+  status      MajorOutboxStatus  @default(PENDING)
+  attempts    Int                @default(0)
+  lastError   String?            @map("last_error")
+  createdAt   DateTime           @default(now()) @map("created_at")
+  processedAt DateTime?          @map("processed_at")
+
+  @@index([status, createdAt])
+  @@index([incidentId])
+  @@map("major_incident_outbox")
 }

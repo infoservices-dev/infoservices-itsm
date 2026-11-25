@@ -6,14 +6,18 @@ import { LoginPage } from "../modules/auth/LoginPage";
 import { CategoriesAdminPage, ConfigurationItemsPage, GroupsAdminPage, SettingsPage, UsersAdminPage } from "../modules/admin/AdminPages";
 import { CabMeetingsPage } from "../modules/changes/pages/CabMeetingsPage";
 import { ChangeCalendarPage } from "../modules/changes/pages/ChangeCalendarPage";
+import { ChangeDashboardPage } from "../modules/changes/pages/ChangeDashboardPage";
 import { ChangeDetailPage } from "../modules/changes/pages/ChangeDetailPage";
 import { ChangeFormPage } from "../modules/changes/pages/ChangeFormPage";
 import { ChangeListPage } from "../modules/changes/pages/ChangeListPage";
 import { ChangePoliciesPage } from "../modules/changes/pages/ChangePoliciesPage";
 import { ChangeReportsPage } from "../modules/changes/pages/ChangeReportsPage";
-import { ComingSoonPage } from "../modules/common/ComingSoonPage";
-import { ProblemDetailPage, ProblemsPage } from "../modules/problems/ProblemsPage";
-import { DashboardPage } from "../modules/dashboard/pages/DashboardPage";
+import { CommandCenterPage } from "../modules/major-incidents/pages/CommandCenterPage";
+import { MajorIncidentDashboardPage } from "../modules/major-incidents/pages/MajorIncidentDashboardPage";
+import { MajorIncidentFormPage } from "../modules/major-incidents/pages/MajorIncidentFormPage";
+import { MajorIncidentListPage } from "../modules/major-incidents/pages/MajorIncidentListPage";
+import { MajorIncidentReportsPage } from "../modules/major-incidents/pages/MajorIncidentReportsPage";
+import { IncidentDashboardPage } from "../modules/incidents/pages/IncidentDashboardPage";
 import { IncidentDetailPage } from "../modules/incidents/pages/IncidentDetailPage";
 import { IncidentFormPage } from "../modules/incidents/pages/IncidentFormPage";
 import { IncidentListPage } from "../modules/incidents/pages/IncidentListPage";
@@ -31,15 +35,20 @@ export const router = createBrowserRouter([
     path: "/",
     element: <Protected />,
     children: [
-      { index: true, element: <DashboardPage /> },
+      { index: true, element: <Navigate to="/incidents/dashboard" replace /> },
       { path: "incidents", element: <IncidentListPage /> },
+      { path: "incidents/dashboard", element: <IncidentDashboardPage /> },
       { path: "incidents/new", element: <IncidentFormPage /> },
       { path: "incidents/:id", element: <IncidentDetailPage /> },
       { path: "incidents/:id/edit", element: <IncidentFormPage /> },
-      { path: "major-incidents", element: <ComingSoonPage title="Major Incident Management" /> },
-      { path: "problems", element: <ProblemsPage /> },
-      { path: "problems/:id", element: <ProblemDetailPage /> },
+      { path: "major-incidents", element: <MajorIncidentListPage /> },
+      { path: "major-incidents/dashboard", element: <MajorIncidentDashboardPage /> },
+      { path: "major-incidents/new", element: <MajorIncidentFormPage /> },
+      { path: "major-incidents/reports", element: <MajorIncidentReportsPage /> },
+      { path: "major-incidents/:id", element: <CommandCenterPage /> },
+      { path: "major-incidents/:id/edit", element: <MajorIncidentFormPage /> },
       { path: "changes", element: <ChangeListPage /> },
+      { path: "changes/dashboard", element: <ChangeDashboardPage /> },
       { path: "changes/new", element: <ChangeFormPage /> },
       { path: "changes/calendar", element: <ChangeCalendarPage /> },
       { path: "changes/cab", element: <CabMeetingsPage /> },

@@ -30,6 +30,7 @@ const detailInclude = {
   attachments: { include: { uploadedBy: { select: userSelect } }, orderBy: { uploadedAt: "desc" as const } },
   history: { include: { changedBy: { select: userSelect } }, orderBy: { changedAt: "asc" as const } },
   changes: { select: { id: true, number: true, shortDescription: true, state: true, type: true }, orderBy: { createdAt: "desc" as const } },
+  majorIncident: { select: { id: true, majorIncidentNumber: true, state: true, priority: true } },
 } as const;
 
 export { detailInclude, listInclude };
@@ -93,6 +94,7 @@ export function presentDetail(
     businessServiceId: string | null;
     assignmentGroupId: string | null;
     assignedToId: string | null;
+    majorIncident?: { id: string; majorIncidentNumber: string; state: string; priority: string } | null;
     createdById: string;
     status: IncidentStatus;
     notes: Array<{
@@ -210,6 +212,7 @@ export function presentDetail(
     allowedTransitions: transitions,
     permissions,
     relatedChanges: incident.changes ?? [],
+    majorIncident: incident.majorIncident ?? null,
   };
 }
 

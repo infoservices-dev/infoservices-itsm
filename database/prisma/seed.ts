@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { config as loadEnv } from "dotenv";
 import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
+import { syncMajorIncident } from "../../backend/src/modules/major-incidents/major-incident.engine";
 import {
   ApprovalMode,
   ApprovalType,
@@ -20,7 +21,6 @@ import {
   PrismaClient,
   Priority,
   Probability,
-  ProblemState,
   RiskLevel,
   RoleName,
   TaskStatus,
@@ -70,6 +70,10 @@ const USERS: Array<{ email: string; employeeId: string; firstName: string; lastN
   { email: "requester.finance@itsm.local", employeeId: "EMP1106", firstName: "Jordan", lastName: "Blake", roles: [RoleName.REQUESTER] },
   { email: "requester.hr@itsm.local", employeeId: "EMP1107", firstName: "Casey", lastName: "Nguyen", roles: [RoleName.REQUESTER] },
   { email: "requester.sales@itsm.local", employeeId: "EMP1108", firstName: "Avery", lastName: "Brooks", roles: [RoleName.REQUESTER] },
+  { email: "major.manager@itsm.local", employeeId: "EMP1201", firstName: "Harper", lastName: "Diaz", roles: [RoleName.MAJOR_INCIDENT_MANAGER] },
+  { email: "commander@itsm.local", employeeId: "EMP1202", firstName: "Rowan", lastName: "Ellis", roles: [RoleName.INCIDENT_COMMANDER] },
+  { email: "pir.reviewer@itsm.local", employeeId: "EMP1203", firstName: "Skyler", lastName: "Cho", roles: [RoleName.PIR_REVIEWER] },
+  { email: "comms.coord@itsm.local", employeeId: "EMP1204", firstName: "Parker", lastName: "Nash", roles: [RoleName.COMMUNICATIONS_COORDINATOR] },
 ];
 
 function day(offset: number, hour = 10): Date {
@@ -142,6 +146,22 @@ async function main() {
   await prisma.changeTask.deleteMany();
   await prisma.changeAffectedCi.deleteMany();
   await prisma.changeAffectedService.deleteMany();
+  await prisma.majorIncidentOutbox.deleteMany();
+  await prisma.majorIncidentCorrelation.deleteMany();
+  await prisma.majorIncidentSlaNotice.deleteMany();
+  await prisma.majorIncidentAttachment.deleteMany();
+  await prisma.majorIncidentAction.deleteMany();
+  await prisma.majorIncidentPir.deleteMany();
+  await prisma.majorIncidentBridge.deleteMany();
+  await prisma.majorIncidentDecision.deleteMany();
+  await prisma.majorIncidentInvestigation.deleteMany();
+  await prisma.majorIncidentHistory.deleteMany();
+  await prisma.majorIncidentCommunication.deleteMany();
+  await prisma.majorIncidentNote.deleteMany();
+  await prisma.majorIncidentTask.deleteMany();
+  await prisma.majorIncidentTeamMember.deleteMany();
+  await prisma.majorIncidentRelatedIncident.deleteMany();
+  await prisma.majorIncident.deleteMany();
   await prisma.changeRequest.deleteMany();
   await prisma.auditLog.deleteMany();
   await prisma.notification.deleteMany();
@@ -149,7 +169,6 @@ async function main() {
   await prisma.incidentNote.deleteMany();
   await prisma.incidentAttachment.deleteMany();
   await prisma.incident.deleteMany();
-  await prisma.problem.deleteMany();
   await prisma.maintenanceWindow.deleteMany();
   await prisma.blackoutPeriod.deleteMany();
   await prisma.groupMember.deleteMany();
@@ -241,9 +260,17 @@ async function main() {
       { key: "change.scheduleOverrideRoles", value: "ITSM_ADMINISTRATOR|CHANGE_MANAGER" },
       { key: "ui.timeZone", value: "UTC" },
       { key: "ui.brandName", value: "ITSM" },
+      { key: "major.prefix", value: "MI" },
+      { key: "major.taskPrefix", value: "MITASK" },
+      { key: "major.actionPrefix", value: "MIACT" },
+      { key: "major.padLength", value: "7" },
+      { key: "major.useBusinessHours", value: "false" },
+      { key: "major.businessStartHour", value: "9" },
+      { key: "major.businessEndHour", value: "17" },
+      { key: "major.businessDays", value: "1,2,3,4,5" },
     ],
   });
-  for (const prefix of ["INC", "CHG", "CTASK", "CAB", "PRB"]) {
+  for (const prefix of ["INC", "CHG", "CTASK", "CAB", "MI", "MITASK", "MIACT"]) {
     await prisma.ticketSequence.upsert({ where: { prefix }, update: { nextNumber: 1000 }, create: { prefix, nextNumber: 1000 } });
   }
 
@@ -495,18 +522,6 @@ async function main() {
     });
     incidents.push(incident);
   }
-  const problems = [];
-  for (let index = 0; index < 4; index += 1) {
-    problems.push(
-      await prisma.problem.create({
-        data: {
-          number: await nextNumber("PRB"),
-          shortDescription: ["Recurring login failures", "Payment latency", "Certificate expiry", "Database lock contention"][index],
-          state: index === 3 ? ProblemState.RESOLVED : ProblemState.NEW,
-        },
-      }),
-    );
-  }
 
   const specs: Array<{ type: ChangeType; state: ChangeState; risk: RiskLevel; group: string; ci: string; service: string }> = [];
   const typeCycle = [ChangeType.NORMAL, ChangeType.STANDARD, ChangeType.EMERGENCY, ChangeType.NORMAL];
@@ -566,7 +581,6 @@ async function main() {
         businessServiceId: services.get(spec.service),
         configurationItemId: cis.get(spec.ci),
         relatedIncidentId: incidents[index % incidents.length].id,
-        relatedProblemId: problems[index % problems.length].id,
         businessImpact: spec.risk === RiskLevel.VERY_LOW ? ImpactLevel.LOW : (spec.risk as unknown as ImpactLevel),
         technicalImpact: ImpactLevel.MEDIUM,
         urgency: spec.risk === RiskLevel.VERY_HIGH || spec.risk === RiskLevel.HIGH ? Urgency.HIGH : Urgency.MEDIUM,
@@ -678,7 +692,15 @@ async function main() {
     },
   });
 
+  const qualifying = await prisma.incident.findMany({
+    where: { priority: { in: [Priority.P1, Priority.P2] }, majorIncident: { is: null } },
+  });
+  for (const incident of qualifying) {
+    await prisma.$transaction((tx) => syncMajorIncident(tx, incident, incident.createdById, "CREATED"));
+  }
+  const majorCount = await prisma.majorIncident.count();
   const counts = await prisma.changeRequest.groupBy({ by: ["state"], _count: { _all: true } });
+  console.log(`Seeded ${majorCount} major incidents from ${qualifying.length} qualifying incidents`);
   console.log(`Seeded ${createdChanges.length} changes`, counts.map((row) => `${row.state}:${row._count._all}`).join(", "));
 }
 

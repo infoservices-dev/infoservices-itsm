@@ -2,7 +2,7 @@ import { ConflictException, ForbiddenException, InternalServerErrorException } f
 import { Prisma, RoleName } from "../../generated/prisma/client";
 import { AuthenticatedUser } from "../../common/auth/authenticated-user";
 
-const PREFIX: Record<string, string> = { CHANGE: "CHG", TASK: "CTASK", CAB: "CAB", PROBLEM: "PRB" };
+const PREFIX: Record<string, string> = { CHANGE: "CHG", TASK: "CTASK", CAB: "CAB" };
 
 export const EDITOR_ROLES: RoleName[] = [
   RoleName.ITSM_ADMINISTRATOR,

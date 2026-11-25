@@ -103,11 +103,15 @@ export function IncidentTable({
               <TableCell>{formatDateTime(row.updatedAt)}</TableCell>
               <TableCell onClick={(event) => event.stopPropagation()}>
                 <Box sx={{ display: "flex", gap: 0.5 }}>
-                  <Chip size="small" label="View" component="button" onClick={() => navigate(`/incidents/${row.id}`)} clickable />
-                  <Chip size="small" label="Edit" component="button" onClick={() => navigate(`/incidents/${row.id}/edit`)} clickable />
-                  <IconButton size="small" aria-label="More actions" onClick={(event) => setMenu({ anchor: event.currentTarget, row })}>
-                    <MoreVertIcon fontSize="small" />
-                  </IconButton>
+                  {row.status !== "CLOSED" && (
+                    <>
+                      <Chip size="small" label="View" component="button" onClick={() => navigate(`/incidents/${row.id}`)} clickable />
+                      <Chip size="small" label="Edit" component="button" onClick={() => navigate(`/incidents/${row.id}/edit`)} clickable />
+                      <IconButton size="small" aria-label="More actions" onClick={(event) => setMenu({ anchor: event.currentTarget, row })}>
+                        <MoreVertIcon fontSize="small" />
+                      </IconButton>
+                    </>
+                  )}
                 </Box>
               </TableCell>
             </TableRow>

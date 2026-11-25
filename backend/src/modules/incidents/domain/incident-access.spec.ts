@@ -50,9 +50,10 @@ describe("incident access", () => {
     expect(canViewIncident(user([RoleName.READ_ONLY]), incident)).toBe(true);
   });
 
-  it("lets managers resolve and close", () => {
+  it("lets managers resolve an open incident and close a resolved one", () => {
     const permissions = permissionsFor(user([RoleName.INCIDENT_MANAGER]), incident);
     expect(permissions.canResolve).toBe(true);
-    expect(permissions.canClose).toBe(true);
+    expect(permissions.canClose).toBe(false);
+    expect(permissionsFor(user([RoleName.INCIDENT_MANAGER]), { ...incident, status: IncidentStatus.RESOLVED }).canClose).toBe(true);
   });
 });

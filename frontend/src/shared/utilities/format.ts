@@ -1,12 +1,17 @@
 const timeZone = import.meta.env.VITE_TIME_ZONE || "UTC";
 
+const displayDate = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone,
+});
+
 export function formatDateTime(value?: string | null): string {
   if (!value) return "—";
-  return new Intl.DateTimeFormat("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone,
-  }).format(new Date(value));
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return displayDate.format(date);
 }
 
 export function formatDate(value?: string | null): string {

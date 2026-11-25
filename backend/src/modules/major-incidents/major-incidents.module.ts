@@ -1,15 +1,11 @@
-import { Controller, Get, Module } from "@nestjs/common";
-import { ApiBearerAuth, ApiTags } from "@nestjs/swagger";
+import { Module } from "@nestjs/common";
+import { StorageService } from "../attachments/storage.service";
+import { MajorIncidentsController } from "./major-incidents.controller";
+import { MajorIncidentsService } from "./major-incidents.service";
 
-@ApiTags("major-incidents")
-@ApiBearerAuth()
-@Controller("major-incidents")
-class MajorIncidentsController {
-  @Get()
-  status() {
-    return { data: { module: "major-incidents", status: "coming_soon" } };
-  }
-}
-
-@Module({ controllers: [MajorIncidentsController] })
+@Module({
+  controllers: [MajorIncidentsController],
+  providers: [MajorIncidentsService, StorageService],
+  exports: [MajorIncidentsService],
+})
 export class MajorIncidentsModule {}

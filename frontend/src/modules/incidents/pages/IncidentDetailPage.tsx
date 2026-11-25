@@ -19,7 +19,7 @@ export function IncidentDetailPage() {
   const queryClient = useQueryClient();
   const [note, setNote] = useState("");
   const [noteType, setNoteType] = useState<"WORK_NOTE" | "ADDITIONAL_COMMENT">("ADDITIONAL_COMMENT");
-  const [dialog, setDialog] = useState<"assign" | "status" | "note" | null>(params.get("action") === "assign" ? "assign" : params.get("action") === "status" ? "status" : null);
+  const [dialog, setDialog] = useState<"assign" | "status" | "note" | "close" | "reopen" | null>(params.get("action") === "assign" ? "assign" : params.get("action") === "status" ? "status" : null);
   const [groupId, setGroupId] = useState("");
   const [assigneeId, setAssigneeId] = useState("");
   const [nextStatus, setNextStatus] = useState("");
@@ -59,6 +59,8 @@ export function IncidentDetailPage() {
   if (incident.isLoading) return <LinearProgress />;
   if (incident.isError || !record) return <Alert severity="error" action={<Button onClick={() => void incident.refetch()}>Retry</Button>}>{errorMessage(incident.error)}</Alert>;
   const members = groups.data?.find((group) => group.id === (groupId || record.assignmentGroupId))?.members ?? [];
+  const resolved = record.status === "RESOLVED";
+  const closed = record.status === "CLOSED";
 
   return (
     <Box sx={{ display: "grid", gap: 2 }}>
@@ -67,16 +69,19 @@ export function IncidentDetailPage() {
           <Typography variant="h4">{record.ticketNumber}</Typography>
           <Typography color="text.secondary">{record.shortDescription}</Typography>
         </Box>
-        <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
-          {record.permissions.canEdit && <Button variant="contained" onClick={() => navigate(`/incidents/${record.id}/edit`)}>Edit</Button>}
-          <Button variant="outlined" onClick={() => navigate(`/changes/new?incidentId=${record.id}`)}>Create change</Button>
-          {record.permissions.canAssign && <Button variant="outlined" onClick={() => { setGroupId(record.assignmentGroupId ?? ""); setAssigneeId(record.assignedToId ?? ""); setDialog("assign"); }}>Assign</Button>}
-          {record.permissions.canUpdateStatus && <Button variant="outlined" onClick={() => { setNextStatus(record.allowedTransitions[0] ?? record.status); setDialog("status"); }}>Update Status</Button>}
-          {record.permissions.canAddWorkNote && <Button variant="outlined" onClick={() => { setNoteType("WORK_NOTE"); setDialog("note"); }}>Add Work Note</Button>}
-          {record.permissions.canAddComment && <Button variant="outlined" onClick={() => { setNoteType("ADDITIONAL_COMMENT"); setDialog("note"); }}>Add Additional Comment</Button>}
-          {record.permissions.canResolve && <Button color="success" variant="outlined" onClick={() => { setNextStatus("RESOLVED"); setResolutionCode(record.resolutionCode ?? ""); setResolutionNotes(record.resolutionNotes ?? ""); setDialog("status"); }}>Resolve</Button>}
-          {record.permissions.canClose && <Button onClick={() => action.mutate(() => api.patch(`/incidents/${record.id}/status`, { version: record.version, status: "CLOSED" }))}>Close</Button>}
-        </Box>
+        {!closed && (
+          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+            {!resolved && record.permissions.canEdit && <Button variant="contained" onClick={() => navigate(`/incidents/${record.id}/edit`)}>Edit</Button>}
+            {!resolved && <Button variant="outlined" onClick={() => navigate(`/changes/new?incidentId=${record.id}`)}>Create change</Button>}
+            {!resolved && record.permissions.canAssign && <Button variant="outlined" onClick={() => { setGroupId(record.assignmentGroupId ?? ""); setAssigneeId(record.assignedToId ?? ""); setDialog("assign"); }}>Assign</Button>}
+            {!resolved && record.permissions.canUpdateStatus && <Button variant="outlined" onClick={() => { setNextStatus(record.allowedTransitions[0] ?? record.status); setDialog("status"); }}>Update Status</Button>}
+            {!resolved && record.permissions.canAddWorkNote && <Button variant="outlined" onClick={() => { setNoteType("WORK_NOTE"); setDialog("note"); }}>Add Work Note</Button>}
+            {record.permissions.canAddComment && <Button variant="outlined" onClick={() => { setNoteType("ADDITIONAL_COMMENT"); setDialog("note"); }}>Add Additional Comment</Button>}
+            {resolved && record.allowedTransitions.includes("IN_PROGRESS") && <Button variant="outlined" onClick={() => { setNote(""); setDialog("reopen"); }}>Reopen</Button>}
+            {!resolved && record.permissions.canResolve && <Button color="success" variant="outlined" onClick={() => { setNextStatus("RESOLVED"); setResolutionCode(record.resolutionCode ?? ""); setResolutionNotes(record.resolutionNotes ?? ""); setDialog("status"); }}>Resolve</Button>}
+            {record.permissions.canClose && <Button variant="contained" onClick={() => setDialog("close")}>Close</Button>}
+          </Box>
+        )}
       </Box>
       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "1.2fr 0.8fr" }, gap: 2 }}>
         <Box sx={{ display: "grid", gap: 2 }}>
@@ -128,20 +133,34 @@ export function IncidentDetailPage() {
             <Typography variant="h6" gutterBottom>Attachments</Typography>
             {record.attachments.map((file) => (
               <Box key={file.id} sx={{ display: "flex", justifyContent: "space-between", gap: 1, mb: 1 }}>
-                <Button onClick={() => action.mutate(async () => {
-                  const response = await api.get(`/incidents/${record.id}/attachments/${file.id}/download`, { responseType: "blob" });
-                  const url = URL.createObjectURL(response.data);
-                  window.open(url, "_blank");
-                })}>{file.fileName}</Button>
-                <Button color="error" onClick={() => action.mutate(() => api.delete(`/incidents/${record.id}/attachments/${file.id}`))}>Delete</Button>
+                {closed ? (
+                  <Typography>{file.fileName}</Typography>
+                ) : (
+                  <>
+                    <Button onClick={() => action.mutate(async () => {
+                      const response = await api.get(`/incidents/${record.id}/attachments/${file.id}/download`, { responseType: "blob" });
+                      const url = URL.createObjectURL(response.data);
+                      window.open(url, "_blank");
+                    })}>{file.fileName}</Button>
+                    <Button color="error" onClick={() => action.mutate(() => api.delete(`/incidents/${record.id}/attachments/${file.id}`))}>Delete</Button>
+                  </>
+                )}
               </Box>
             ))}
-            {record.permissions.canUpload && <Button component="label" variant="outlined">Upload<input hidden type="file" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file).catch((error) => notify(errorMessage(error), "error")); }} /></Button>}
+            {!closed && record.permissions.canUpload && <Button component="label" variant="outlined">Upload<input hidden type="file" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file).catch((error) => notify(errorMessage(error), "error")); }} /></Button>}
           </Paper>
           <Paper sx={{ p: 2 }}>
             <Typography variant="h6" gutterBottom>Activity timeline</Typography>
             <ActivityTimeline items={record.activity} />
           </Paper>
+          {record.majorIncident && (
+            <Paper sx={{ p: 2, borderLeft: 4, borderColor: record.majorIncident.priority === "P1" ? "error.main" : "warning.main" }}>
+              <Typography variant="h6">Major incident</Typography>
+              <Typography component={RouterLink} to={`/major-incidents/${record.majorIncident.id}`}>
+                {record.majorIncident.majorIncidentNumber} · {record.majorIncident.priority} · {record.majorIncident.state}
+              </Typography>
+            </Paper>
+          )}
           {record.relatedChanges && record.relatedChanges.length > 0 && (
             <Paper sx={{ p: 2 }}>
               <Typography variant="h6" gutterBottom>Related changes</Typography>
@@ -195,6 +214,30 @@ export function IncidentDetailPage() {
         <DialogActions>
           <Button onClick={() => setDialog(null)}>Cancel</Button>
           <Button variant="contained" onClick={() => action.mutate(() => api.patch(`/incidents/${record.id}/status`, { version: record.version, status: nextStatus, resolutionCode, resolutionNotes }))}>Update</Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog open={dialog === "reopen"} onClose={() => setDialog(null)} fullWidth>
+        <DialogTitle>Reopen incident</DialogTitle>
+        <DialogContent sx={{ display: "grid", gap: 1, pt: 1 }}>
+          <Typography color="text.secondary">Add a comment explaining why {record.ticketNumber} is being reopened. The status returns to In Progress.</Typography>
+          <TextField label="Additional comments" fullWidth multiline minRows={3} value={note} onChange={(event) => setNote(event.target.value)} helperText="At least 5 characters." />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDialog(null)}>Cancel</Button>
+          <Button variant="contained" disabled={note.trim().length < 5 || action.isPending} onClick={() => action.mutate(async () => {
+            await api.patch(`/incidents/${record.id}/status`, { version: record.version, status: "IN_PROGRESS", additionalComment: note.trim() });
+            setNote("");
+          })}>Reopen incident</Button>
+        </DialogActions>
+      </Dialog>
+      <Dialog open={dialog === "close"} onClose={() => setDialog(null)}>
+        <DialogTitle>Close incident</DialogTitle>
+        <DialogContent>
+          <Typography>Close {record.ticketNumber}? The incident status will change to Closed.</Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDialog(null)}>Cancel</Button>
+          <Button variant="contained" onClick={() => action.mutate(() => api.patch(`/incidents/${record.id}/status`, { version: record.version, status: "CLOSED" }))}>Close incident</Button>
         </DialogActions>
       </Dialog>
       <Dialog open={dialog === "note"} onClose={() => setDialog(null)} fullWidth>

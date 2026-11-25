@@ -29,7 +29,6 @@ const detailInclude = {
   businessService: { select: { id: true, name: true } },
   configurationItem: { select: { id: true, name: true } },
   relatedIncident: { select: { id: true, ticketNumber: true, shortDescription: true, status: true } },
-  relatedProblem: { select: { id: true, number: true, shortDescription: true, state: true } },
   subcategory: { select: { id: true, name: true } },
   changeOwner: { select: { id: true, firstName: true, lastName: true, email: true } },
   implementationLead: { select: { id: true, firstName: true, lastName: true, email: true } },
@@ -288,7 +287,6 @@ export class ChangesService {
           businessServiceId: dto.businessServiceId,
           configurationItemId: dto.configurationItemId,
           relatedIncidentId: dto.relatedIncidentId,
-          relatedProblemId: dto.relatedProblemId,
           businessImpact: dto.businessImpact,
           technicalImpact: dto.technicalImpact,
           urgency: dto.urgency,
@@ -363,7 +361,6 @@ export class ChangesService {
         businessServiceId: dto.businessServiceId ?? null,
         configurationItemId: dto.configurationItemId ?? null,
         relatedIncidentId: dto.relatedIncidentId ?? null,
-        relatedProblemId: dto.relatedProblemId ?? null,
         businessImpact: dto.businessImpact ?? null,
         technicalImpact: dto.technicalImpact ?? null,
         urgency: dto.urgency ?? null,
@@ -446,9 +443,6 @@ export class ChangesService {
   private async assertLinks(tx: Prisma.TransactionClient, dto: CreateChangeDto): Promise<void> {
     if (dto.relatedIncidentId && !(await tx.incident.findUnique({ where: { id: dto.relatedIncidentId } }))) {
       throw new BadRequestException("Related incident was not found");
-    }
-    if (dto.relatedProblemId && !(await tx.problem.findUnique({ where: { id: dto.relatedProblemId } }))) {
-      throw new BadRequestException("Related problem was not found");
     }
   }
 }

@@ -32,7 +32,7 @@ export function ChangeCalendarPage() {
     const count = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 0)).getUTCDate();
     return Array.from({ length: count }, (_item, index) => index + 1);
   }, [cursor]);
-  const label = cursor.toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const label = cursor.toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 
   function shift(amount: number) {
     setCursor(new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + amount, 1)));
