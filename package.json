@@ -20,11 +20,17 @@
     "build:backend": "npm run build -w @itsm/backend",
     "build:frontend": "npm run build -w @itsm/frontend",
     "build": "npm run db:generate && npm run build:backend && npm run build:frontend",
+    "check:cloudflare": "tsc -p cloudflare/tsconfig.json",
+    "deploy:cloudflare": "npm run build:frontend && wrangler deploy",
     "test:backend": "npm test -w @itsm/backend",
     "test:frontend": "npm test -w @itsm/frontend",
     "test:e2e": "npm test -w @itsm/e2e"
   },
   "engines": {
     "node": ">=24"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "wrangler": "^4.171.0"
   }
 }

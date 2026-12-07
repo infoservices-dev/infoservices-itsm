@@ -1,0 +1,53 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // UI is served from frontend/dist. /api is proxied to the NestJS container.
+  // DATABASE_URL and JWT_SECRET are Worker secrets, not vars. Postgres stays outside Cloudflare.
+  "name": "sp-itsm",
+  "main": "cloudflare/src/index.ts",
+  "compatibility_date": "2026-12-07",
+  "observability": {
+    "enabled": true
+  },
+  "assets": {
+    "directory": "./frontend/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api", "/api/*"]
+  },
+  "containers": [
+    {
+      "class_name": "ApiContainer",
+      "scheduling_policy": "durable_object",
+      "images": {
+        "base": {
+          "dockerfile": "./docker/backend.Dockerfile",
+          "build_context": "."
+        }
+      }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "API",
+        "class_name": "ApiContainer"
+      }
+    ]
+  },
+  "exports": {
+    "ApiContainer": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
+  "vars": {
+    "NODE_ENV": "production",
+    "JWT_EXPIRES_IN": "8h",
+    "PORT": "3000",
+    "STORAGE_DRIVER": "local",
+    "STORAGE_DIR": "/app/storage"
+  },
+  "secrets": {
+    "required": ["DATABASE_URL", "JWT_SECRET"]
+  }
+}

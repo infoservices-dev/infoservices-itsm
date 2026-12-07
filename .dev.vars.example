@@ -1,0 +1,11 @@
+# Copy to .dev.vars for local wrangler dev. .dev.vars is gitignored.
+# For a real deploy, set these as Worker secrets instead:
+#   npx wrangler secret put DATABASE_URL
+#   npx wrangler secret put JWT_SECRET
+# JWT_SECRET must be at least 16 characters and must not contain "dev-only".
+
+DATABASE_URL=postgresql://user:password@host:5432/itsm?sslmode=require
+JWT_SECRET=replace-with-at-least-16-characters
+
+# Optional extra browser origins, comma-separated. The site origin is allowed automatically.
+# FRONTEND_ORIGIN=https://itsm.example.com
