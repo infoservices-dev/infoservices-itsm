@@ -80,6 +80,16 @@ The UI is published on http://localhost:8080. Compose starts PostgreSQL, applies
 
 This workspace does not include the Docker CLI, so the compose file is provided for local use and was not executed here.
 
+## Cloudflare
+
+```bash
+npx wrangler secret put DATABASE_URL
+npx wrangler secret put JWT_SECRET
+npm run deploy:cloudflare
+```
+
+The UI is published at `https://sp-itsm.<account-subdomain>.workers.dev`. Wrangler prints that exact URL when the deploy finishes. The browser calls `/api` on the same host. `DATABASE_URL` is a PostgreSQL server outside Cloudflare. `JWT_SECRET` must be at least 16 characters and must not contain `dev-only`.
+
 ## Production build
 
 ```bash

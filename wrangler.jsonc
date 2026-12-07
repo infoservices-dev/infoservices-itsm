@@ -4,6 +4,7 @@
   // DATABASE_URL and JWT_SECRET are Worker secrets, not vars. Postgres stays outside Cloudflare.
   "name": "sp-itsm",
   "main": "cloudflare/src/index.ts",
+  "workers_dev": true,
   "compatibility_date": "2026-12-07",
   "observability": {
     "enabled": true
