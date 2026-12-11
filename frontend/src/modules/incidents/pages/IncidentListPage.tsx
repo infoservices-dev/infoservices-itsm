@@ -1,9 +1,11 @@
+import PieChartOutlinedIcon from "@mui/icons-material/PieChartOutlined";
 import { Alert, Box, Button, LinearProgress, Paper, TablePagination, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import type { SortingState } from "@tanstack/react-table";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, errorMessage } from "../../../shared/services/api";
+import { IncidentDashboardDialog } from "../components/IncidentDashboardDialog";
 import { IncidentFilters, incidentFilterKeys } from "../components/IncidentFilters";
 import { SummaryCards } from "../components/SummaryCards";
 import { IncidentTable } from "../components/IncidentTable";
@@ -23,6 +25,7 @@ export function IncidentListPage() {
   const navigate = useNavigate();
   const view = params.get("view") ?? "all";
   const [draft, setDraft] = useState<Record<string, string>>(() => readDraft(params));
+  const [dashboardOpen, setDashboardOpen] = useState(false);
   useEffect(() => {
     setDraft(readDraft(params));
   }, [params]);
@@ -147,6 +150,7 @@ export function IncidentListPage() {
           <Typography variant="body2" color="text.secondary">{queueTitle || titles[view] || "All incidents"}</Typography>
         </Box>
         <Box sx={{ display: "flex", gap: 1, alignItems: "flex-start", flexWrap: "wrap" }}>
+          <Button variant="contained" color="secondary" startIcon={<PieChartOutlinedIcon />} onClick={() => setDashboardOpen(true)}>Dashboard</Button>
           <Button variant="contained" onClick={() => navigate("/incidents/new")}>Add Incident</Button>
           <Button variant="outlined" onClick={() => void exportCsv()}>Export to CSV</Button>
           <Button variant="outlined" onClick={() => { void list.refetch(); void summary.refetch(); }}>Refresh</Button>
@@ -173,6 +177,14 @@ export function IncidentListPage() {
         onChange={(key, value) => setDraft((current) => ({ ...current, [key]: value }))}
         onApply={applyFilters}
         onClear={clearFilters}
+      />
+      <IncidentDashboardDialog
+        open={dashboardOpen}
+        status={params.get("status") ?? ""}
+        priority={params.get("priority") ?? ""}
+        assignmentGroupId={params.get("assignmentGroupId") ?? ""}
+        onSelect={(key, value) => updateParam(key, (params.get(key) ?? "") === value ? "" : value)}
+        onClose={() => setDashboardOpen(false)}
       />
       <Paper sx={{ overflow: "hidden" }}>
         {(list.isLoading || list.isFetching) && <LinearProgress />}

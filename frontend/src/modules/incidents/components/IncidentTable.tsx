@@ -43,6 +43,20 @@ const columns = [
   ["actions", "Actions"],
 ] as const;
 
+const columnWidths: Record<(typeof columns)[number][0], number> = {
+  select: 48,
+  edit: 48,
+  ticketNumber: 118,
+  description: 280,
+  priority: 156,
+  status: 132,
+  assignedOn: 168,
+  createdAt: 156,
+  updatedAt: 156,
+  actions: 148,
+};
+const tableMinWidth = Object.values(columnWidths).reduce((sum, width) => sum + width, 0);
+
 const staticHeaders = new Set<string>(["select", "edit", "actions"]);
 const bulkStatuses = ["NEW", "ASSIGNED", "IN_PROGRESS", "ON_HOLD", "RESOLVED", "CLOSED", "CANCELLED"];
 
@@ -273,11 +287,19 @@ export function IncidentTable({
         </Box>
       )}
       <Box sx={{ overflowX: "auto" }}>
-        <Table size="small" sx={{ minWidth: 1100, tableLayout: "fixed" }}>
+        <Table size="small" sx={{ minWidth: tableMinWidth, width: "100%", tableLayout: "fixed" }}>
+          <colgroup>
+            {columns.map(([id]) => <col key={id} style={{ width: columnWidths[id] }} />)}
+          </colgroup>
           <TableHead>
             <TableRow>
               {columns.map(([id, header]) => (
-                <TableCell key={id} padding={id === "select" ? "checkbox" : "normal"} sortDirection={activeSort === id ? (sorting[0]?.desc ? "desc" : "asc") : false} sx={id === "description" ? { width: "32%" } : id === "priority" ? { width: 156, whiteSpace: "nowrap" } : id === "select" || id === "edit" ? { width: 48 } : id === "assignedOn" || id === "createdAt" || id === "updatedAt" ? { width: 180 } : undefined}>
+                <TableCell
+                  key={id}
+                  padding={id === "select" ? "checkbox" : "normal"}
+                  sortDirection={activeSort === id ? (sorting[0]?.desc ? "desc" : "asc") : false}
+                  sx={{ width: columnWidths[id], overflow: "hidden", whiteSpace: id === "description" ? "normal" : "nowrap" }}
+                >
                   {id === "select" ? (
                     <Checkbox
                       size="small"
@@ -320,13 +342,13 @@ export function IncidentTable({
                     </IconButton>
                   )}
                 </TableCell>
-                <TableCell>
+                <TableCell sx={{ overflow: "hidden", whiteSpace: "nowrap" }}>
                   <RouterLink to={`/incidents/${row.id}`} onClick={(event) => event.stopPropagation()}>{row.ticketNumber}</RouterLink>
                 </TableCell>
-                <TableCell sx={{ width: "32%", whiteSpace: "normal" }}>{row.shortDescription}</TableCell>
-                <TableCell><ToneLabel text={label(priorityLabels, row.priority)} tone={priorityTone[row.priority] ?? swatch.slate} /></TableCell>
-                <TableCell><ToneLabel text={label(statusLabels, row.status)} tone={statusTone[row.status] ?? swatch.slate} /></TableCell>
-                <TableCell>
+                <TableCell sx={{ overflow: "hidden", whiteSpace: "normal", overflowWrap: "break-word" }}>{row.shortDescription}</TableCell>
+                <TableCell sx={{ overflow: "hidden", whiteSpace: "nowrap" }}><ToneLabel text={label(priorityLabels, row.priority)} tone={priorityTone[row.priority] ?? swatch.slate} /></TableCell>
+                <TableCell sx={{ overflow: "hidden", whiteSpace: "nowrap" }}><ToneLabel text={label(statusLabels, row.status)} tone={statusTone[row.status] ?? swatch.slate} /></TableCell>
+                <TableCell sx={{ overflow: "hidden" }}>
                   <Typography variant="body2" sx={{ fontWeight: 700, color: "#000" }}>{row.assignedTo?.name ?? "—"}</Typography>
                   <Typography variant="body2" sx={{ color: "#d81d1d" }}>({row.assignmentGroup?.name ?? "—"})</Typography>
                 </TableCell>

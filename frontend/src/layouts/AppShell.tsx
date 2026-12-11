@@ -46,17 +46,13 @@ const sections: Array<{ id: string; title: string; items: NavLinkItem[] }> = [
     id: "incidents",
     title: "Incident Management",
     items: [
-      { label: "Dashboard", to: "/incidents/dashboard" },
       { label: "All Incidents", to: "/incidents?view=all" },
-      { label: "My Incidents", to: "/incidents?view=mine" },
-      { label: "Unassigned Incidents", to: "/incidents?view=unassigned" },
     ],
   },
   {
     id: "changes",
     title: "Change Management",
     items: [
-      { label: "Dashboard", to: "/changes/dashboard" },
       { label: "All Changes", to: "/changes?view=all" },
       { label: "My Changes", to: "/changes?view=mine" },
       { label: "Pending Approvals", to: "/changes?view=pending_approvals" },

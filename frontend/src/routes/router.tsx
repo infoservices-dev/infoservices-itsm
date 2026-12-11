@@ -31,7 +31,7 @@ function Protected() {
 
 function AdminOnly() {
   const { user } = useAuth();
-  if (!user?.roles.includes("ITSM_ADMINISTRATOR")) return <Navigate to="/incidents/dashboard" replace />;
+  if (!user?.roles.includes("ITSM_ADMINISTRATOR")) return <Navigate to="/incidents?view=all" replace />;
   return <Outlet />;
 }
 
@@ -41,7 +41,7 @@ export const router = createBrowserRouter([
     path: "/",
     element: <Protected />,
     children: [
-      { index: true, element: <Navigate to="/incidents/dashboard" replace /> },
+      { index: true, element: <Navigate to="/incidents?view=all" replace /> },
       { path: "incidents", element: <IncidentListPage /> },
       { path: "incidents/dashboard", element: <IncidentDashboardPage /> },
       { path: "incidents/new", element: <IncidentFormPage /> },
