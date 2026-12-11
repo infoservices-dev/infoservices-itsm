@@ -1,3 +1,4 @@
+import AddOutlined from "@mui/icons-material/AddOutlined";
 import EditOutlined from "@mui/icons-material/EditOutlined";
 import LockResetOutlined from "@mui/icons-material/LockResetOutlined";
 import PeopleAltOutlined from "@mui/icons-material/PeopleAltOutlined";
@@ -8,7 +9,9 @@ import type { ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useAuth } from "../auth/AuthContext";
+import { FilterBar } from "../../shared/components/FilterBar";
 import { api, errorMessage } from "../../shared/services/api";
+import { label, priorityLabels } from "../../shared/utilities/labels";
 
 type AccessRole = "Admin" | "User";
 
@@ -353,7 +356,7 @@ function UserStatCard({
     >
       <Box sx={{ width: 44, height: 44, borderRadius: 2, bgcolor: tint, color: tone, display: "grid", placeItems: "center", flexShrink: 0 }}>{icon}</Box>
       <Box>
-        <Typography sx={{ color: "#64748b", fontSize: 13, fontWeight: 650 }}>{label}</Typography>
+        <Typography sx={{ color: "#64748b", fontSize: 13, fontWeight: 700, textTransform: "uppercase" }}>{label}</Typography>
         <Typography sx={{ color: valueColor, fontSize: 28, fontWeight: 750, lineHeight: 1.1 }}>{value}</Typography>
         <Typography sx={{ color: valueColor === "#1b2430" ? "#94a3b8" : valueColor, fontSize: 12, fontWeight: 650 }}>{caption}</Typography>
       </Box>
@@ -538,8 +541,221 @@ export function GroupsAdminPage() {
   );
 }
 
+interface CategoryRow {
+  id: string;
+  name: string;
+  parentId: string | null;
+  isActive: boolean;
+}
+
+type CategoryFilters = { search: string; status: "all" | "Active" | "Inactive" };
+type CategoryDraft =
+  | { mode: "create"; name: string; kind: "category" | "subcategory"; parentId: string }
+  | { mode: "edit"; id: string; name: string };
+
+const emptyCategoryFilters: CategoryFilters = { search: "", status: "all" };
+
 export function CategoriesAdminPage() {
-  return <SimpleTable title="Categories" path="/categories" columns={["name", "parentId", "isActive"]} />;
+  const queryClient = useQueryClient();
+  const [filters, setFilters] = useState<CategoryFilters>(emptyCategoryFilters);
+  const [applied, setApplied] = useState<CategoryFilters>(emptyCategoryFilters);
+  const [draft, setDraft] = useState<CategoryDraft | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const categories = useQuery({
+    queryKey: ["categories", "admin"],
+    queryFn: async () => (await api.get<{ data: CategoryRow[] }>("/categories", { params: { includeInactive: true } })).data.data,
+  });
+  const refresh = async () => queryClient.invalidateQueries({ queryKey: ["categories"] });
+  const save = useMutation({
+    mutationFn: async (input: CategoryDraft) => {
+      if (input.mode === "edit") return api.patch(`/categories/${input.id}`, { name: input.name.trim() });
+      return api.post("/categories", { name: input.name.trim(), parentId: input.kind === "subcategory" ? input.parentId : null });
+    },
+    onSuccess: async () => {
+      setDraft(null);
+      setFormError(null);
+      await refresh();
+    },
+    onError: (error) => setFormError(errorMessage(error)),
+  });
+  const setActive = useMutation({
+    mutationFn: async (input: { id: string; isActive: boolean }) => api.patch(`/categories/${input.id}`, { isActive: input.isActive }),
+    onSuccess: async () => {
+      setFormError(null);
+      await refresh();
+    },
+    onError: (error) => setFormError(errorMessage(error)),
+  });
+
+  const rows = categories.data ?? [];
+  const parents = rows.filter((row) => !row.parentId).sort((left, right) => left.name.localeCompare(right.name));
+  const childrenOf = (id: string) => rows.filter((row) => row.parentId === id).sort((left, right) => left.name.localeCompare(right.name));
+  const queryText = applied.search.trim().toLowerCase();
+  const matchesStatus = (row: CategoryRow) => applied.status === "all" || (applied.status === "Active" ? row.isActive : !row.isActive);
+  const matchesName = (row: CategoryRow) => !queryText || row.name.toLowerCase().includes(queryText);
+  const groups = parents.flatMap((parent) => {
+    const children = childrenOf(parent.id);
+    const statusChildren = children.filter(matchesStatus);
+    if (!queryText) {
+      if (matchesStatus(parent)) return [{ parent, children: statusChildren }];
+      if (statusChildren.length > 0) return [{ parent, children: statusChildren }];
+      return [];
+    }
+    if (matchesName(parent) && matchesStatus(parent)) return [{ parent, children: statusChildren }];
+    const namedChildren = statusChildren.filter(matchesName);
+    if (namedChildren.length > 0) return [{ parent, children: namedChildren }];
+    return [];
+  });
+
+  function openCreate(parentId = "") {
+    setFormError(null);
+    setDraft({ mode: "create", name: "", kind: parentId ? "subcategory" : "category", parentId });
+  }
+
+  return (
+    <Stack spacing={2}>
+      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", gap: 2, flexWrap: "wrap" }}>
+        <Box>
+          <Typography variant="h4">Categories & Sub-categories</Typography>
+          <Typography color="text.secondary">Add a category, then add the subcategories that belong under it.</Typography>
+        </Box>
+        <Button variant="contained" startIcon={<AddOutlined />} onClick={() => openCreate()} sx={flatButton}>Add category</Button>
+      </Stack>
+      <FilterBar onApply={() => setApplied(filters)} onClear={() => { setFilters(emptyCategoryFilters); setApplied(emptyCategoryFilters); }}>
+        <TextField size="small" label="Search" placeholder="Category or subcategory" value={filters.search} onChange={(event) => setFilters((current) => ({ ...current, search: event.target.value }))} slotProps={{ htmlInput: { "aria-label": "Search categories" } }} />
+        <TextField select size="small" label="Status" value={filters.status} onChange={(event) => setFilters((current) => ({ ...current, status: event.target.value as CategoryFilters["status"] }))}>
+          <MenuItem value="all">All</MenuItem>
+          <MenuItem value="Active">Active</MenuItem>
+          <MenuItem value="Inactive">Inactive</MenuItem>
+        </TextField>
+      </FilterBar>
+      {categories.isLoading && <LinearProgress />}
+      {categories.isError && <Alert severity="error">{errorMessage(categories.error)}</Alert>}
+      {formError && !draft && <Alert severity="error" onClose={() => setFormError(null)}>{formError}</Alert>}
+      <Paper sx={{ ...panel, overflow: "auto" }}>
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              {["Name", "Type", "Status", "Actions"].map((heading) => (
+                <TableCell key={heading} sx={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.4, color: "#64748b", whiteSpace: "nowrap", textTransform: "uppercase" }}>{heading}</TableCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {groups.length === 0 && !categories.isLoading && (
+              <TableRow><TableCell colSpan={4}>No categories match these filters.</TableCell></TableRow>
+            )}
+            {groups.map(({ parent, children }) => (
+              <CategoryGroup
+                key={parent.id}
+                parent={parent}
+                children={children}
+                pending={setActive.isPending}
+                onEdit={(row) => { setFormError(null); setDraft({ mode: "edit", id: row.id, name: row.name }); }}
+                onAddSubcategory={() => openCreate(parent.id)}
+                onToggle={(row) => setActive.mutate({ id: row.id, isActive: !row.isActive })}
+              />
+            ))}
+          </TableBody>
+        </Table>
+      </Paper>
+      <Dialog open={draft !== null} onClose={() => setDraft(null)} fullWidth maxWidth="sm">
+        <DialogTitle>{draft?.mode === "edit" ? "Edit name" : draft?.kind === "subcategory" ? "Add subcategory" : "Add category"}</DialogTitle>
+        <DialogContent sx={{ display: "grid", gap: 2, "&&": { paddingTop: "20px" } }}>
+          {formError && <Alert severity="error">{formError}</Alert>}
+          <TextField label="Name" value={draft?.name ?? ""} autoFocus onChange={(event) => setDraft((current) => current && { ...current, name: event.target.value })} />
+          {draft?.mode === "create" && (
+            <TextField select label="Type" value={draft.kind} onChange={(event) => setDraft((current) => current && current.mode === "create" ? { ...current, kind: event.target.value as "category" | "subcategory", parentId: event.target.value === "category" ? "" : (current.parentId || parents.find((parent) => parent.isActive)?.id || "") } : current)}>
+              <MenuItem value="category">Category</MenuItem>
+              <MenuItem value="subcategory">Subcategory</MenuItem>
+            </TextField>
+          )}
+          {draft?.mode === "create" && draft.kind === "subcategory" && (
+            <TextField select label="Category" value={draft.parentId} onChange={(event) => setDraft((current) => current && current.mode === "create" ? { ...current, parentId: event.target.value } : current)}>
+              {parents.map((parent) => <MenuItem key={parent.id} value={parent.id} disabled={!parent.isActive}>{parent.name}{parent.isActive ? "" : " (Inactive)"}</MenuItem>)}
+            </TextField>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setDraft(null)}>Cancel</Button>
+          <Button variant="contained" disabled={save.isPending || !draft?.name.trim() || (draft?.mode === "create" && draft.kind === "subcategory" && !draft.parentId)} onClick={() => draft && save.mutate(draft)}>
+            {draft?.mode === "edit" ? "Save" : "Add"}
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Stack>
+  );
+}
+
+function CategoryGroup({
+  parent,
+  children,
+  pending,
+  onEdit,
+  onAddSubcategory,
+  onToggle,
+}: {
+  parent: CategoryRow;
+  children: CategoryRow[];
+  pending: boolean;
+  onEdit: (row: CategoryRow) => void;
+  onAddSubcategory: () => void;
+  onToggle: (row: CategoryRow) => void;
+}) {
+  return (
+    <>
+      <CategoryLine row={parent} kind="Category" pending={pending} onEdit={() => onEdit(parent)} onToggle={() => onToggle(parent)} />
+      {children.map((child) => (
+        <CategoryLine key={child.id} row={child} kind="Subcategory" nested pending={pending} onEdit={() => onEdit(child)} onToggle={() => onToggle(child)} />
+      ))}
+      <TableRow>
+        <TableCell colSpan={4} sx={{ pl: 5, py: 1, borderBottom: "1px solid #e6ebf2" }}>
+          <Button size="small" startIcon={<AddOutlined />} disabled={!parent.isActive} onClick={onAddSubcategory} sx={{ ...flatButton, textTransform: "none" }}>
+            Add subcategory
+          </Button>
+        </TableCell>
+      </TableRow>
+    </>
+  );
+}
+
+function CategoryLine({
+  row,
+  kind,
+  nested = false,
+  pending,
+  onEdit,
+  onToggle,
+}: {
+  row: CategoryRow;
+  kind: "Category" | "Subcategory";
+  nested?: boolean;
+  pending: boolean;
+  onEdit: () => void;
+  onToggle: () => void;
+}) {
+  return (
+    <TableRow hover sx={{ bgcolor: nested ? "#f8fafc" : "#fff" }}>
+      <TableCell sx={{ pl: nested ? 5 : 2, fontWeight: nested ? 500 : 700 }}>{row.name}</TableCell>
+      <TableCell>{kind}</TableCell>
+      <TableCell>
+        <Stack direction="row" sx={{ alignItems: "center", width: "fit-content" }}>
+          <Switch
+            checked={row.isActive}
+            disabled={pending}
+            onChange={onToggle}
+            slotProps={{ input: { "aria-label": `${row.name} status` } }}
+            sx={{
+              "& .MuiSwitch-switchBase.Mui-checked": { color: "#16a34a" },
+              "& .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track": { bgcolor: "#16a34a", opacity: 1 },
+            }}
+          />
+          <Typography sx={{ fontSize: 12, fontWeight: 750, letterSpacing: 0.4, color: row.isActive ? "#16a34a" : "#94a3b8" }}>{row.isActive ? "ACTIVE" : "INACTIVE"}</Typography>
+        </Stack>
+      </TableCell>
+      <TableCell><ActionButton label="Edit" icon={<EditOutlined />} onClick={onEdit} /></TableCell>
+    </TableRow>
+  );
 }
 
 export function ConfigurationItemsPage() {
@@ -557,7 +773,7 @@ export function SettingsPage() {
       <Typography variant="h6">Priority matrix</Typography>
       <Table size="small">
         <TableHead><TableRow><TableCell>Impact</TableCell><TableCell>Urgency</TableCell><TableCell>Priority</TableCell></TableRow></TableHead>
-        <TableBody>{matrix.data?.map((row) => <TableRow key={`${row.impact}-${row.urgency}`}><TableCell>{row.impact}</TableCell><TableCell>{row.urgency}</TableCell><TableCell>{row.calculatedPriority}</TableCell></TableRow>)}</TableBody>
+        <TableBody>{matrix.data?.map((row) => <TableRow key={`${row.impact}-${row.urgency}`}><TableCell>{row.impact}</TableCell><TableCell>{row.urgency}</TableCell><TableCell>{label(priorityLabels, row.calculatedPriority)}</TableCell></TableRow>)}</TableBody>
       </Table>
       <Typography variant="h6">Status transitions</Typography>
       <Table size="small">

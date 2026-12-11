@@ -5,6 +5,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useNotify } from "../../../app/notify";
 import { api, errorMessage } from "../../../shared/services/api";
 import { formatDateTime } from "../../../shared/utilities/format";
+import { label, priorityLabels } from "../../../shared/utilities/labels";
 import type { MajorIncidentDetail } from "../types";
 
 export function MajorIncidentFormPage() {
@@ -95,7 +96,7 @@ export function MajorIncidentFormPage() {
         <TextField label="Detailed description" required multiline minRows={3} value={description} onChange={(event) => setDescription(event.target.value)} />
         {!id && <TextField label="Source incident id" value={sourceIncidentId} onChange={(event) => setSourceIncidentId(event.target.value)} />}
         <TextField select label="Priority" value={priority} onChange={(event) => setPriority(event.target.value)}>
-          {["P1", "P2", "P3", "P4"].map((item) => <MenuItem key={item} value={item}>{item}</MenuItem>)}
+          {["P1", "P2", "P3", "P4", "P5"].map((item) => <MenuItem key={item} value={item}>{label(priorityLabels, item)}</MenuItem>)}
         </TextField>
         <TextField label="Declaration reason" required value={declarationReason} onChange={(event) => setDeclarationReason(event.target.value)} helperText="Required for a manual declaration and for reclassification below P2." />
         <TextField label="Declaration type" value={record?.declarationType ?? "MANUAL"} slotProps={{ input: { readOnly: true } }} />

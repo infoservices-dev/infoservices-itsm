@@ -15,6 +15,7 @@ import { Link as RouterLink, useSearchParams } from "react-router-dom";
 import { MetricCard, metricTones, type MetricTone } from "../../../shared/components/MetricCard";
 import { api } from "../../../shared/services/api";
 import { formatDateTime } from "../../../shared/utilities/format";
+import { label, priorityLabels } from "../../../shared/utilities/labels";
 import { MajorIncidentFilters, majorFilterKeys } from "../components/MajorIncidentFilters";
 import type { MajorIncidentListItem, MajorSummary } from "../types";
 
@@ -125,7 +126,7 @@ export function MajorIncidentListPage() {
       <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, flexWrap: "wrap" }}>
         <Box>
           <Typography variant="h4">Major Incident Management</Typography>
-          <Typography color="text.secondary">P1 and P2 incidents declare a major incident automatically.</Typography>
+          <Typography color="text.secondary">P1 - VERY HIGH and P2 - HIGH incidents declare a major incident automatically.</Typography>
         </Box>
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
           <Button component={RouterLink} to="/major-incidents/new" variant="contained">Declare major incident</Button>
@@ -138,8 +139,8 @@ export function MajorIncidentListPage() {
         {([
           ["Total", cards?.total ?? 0, metricTones.indigo, <ConfirmationNumberOutlinedIcon fontSize="small" />, cardSelected("all"), () => selectCard("all")],
           ["Active", cards?.active ?? 0, metricTones.cyan, <BoltOutlinedIcon fontSize="small" />, cardSelected("active"), () => selectCard("active")],
-          ["P1", cards?.p1 ?? 0, metricTones.rose, <PriorityHighOutlinedIcon fontSize="small" />, cardSelected("all", "P1"), () => selectCard("all", "P1")],
-          ["P2", cards?.p2 ?? 0, metricTones.amber, <WarningAmberOutlinedIcon fontSize="small" />, cardSelected("all", "P2"), () => selectCard("all", "P2")],
+          ["P1 - VERY HIGH", cards?.p1 ?? 0, metricTones.rose, <PriorityHighOutlinedIcon fontSize="small" />, cardSelected("all", "P1"), () => selectCard("all", "P1")],
+          ["P2 - HIGH", cards?.p2 ?? 0, metricTones.amber, <WarningAmberOutlinedIcon fontSize="small" />, cardSelected("all", "P2"), () => selectCard("all", "P2")],
           ["Pending commander", cards?.pendingCommander ?? 0, metricTones.violet, <PersonOutlinedIcon fontSize="small" />, cardSelected("pending_assignment"), () => selectCard("pending_assignment")],
           ["Pending acknowledgement", cards?.pendingAck ?? 0, metricTones.slate, <MarkEmailUnreadOutlinedIcon fontSize="small" />, cardSelected("pending_ack"), () => selectCard("pending_ack")],
           ["In progress", cards?.inProgress ?? 0, metricTones.teal, <AutorenewIcon fontSize="small" />, cardSelected("in_progress"), () => selectCard("in_progress")],
@@ -172,7 +173,7 @@ export function MajorIncidentListPage() {
                 <td><Typography component={RouterLink} to={`/major-incidents/${row.id}`} color={row.priority === "P1" ? "error" : row.priority === "P2" ? "warning" : "primary"} sx={{ fontWeight: 700 }}>{row.majorIncidentNumber}</Typography></td>
                 <td>{row.shortDescription}</td>
                 <td>{row.sourceIncidentId ? <Typography component={RouterLink} to={`/incidents/${row.sourceIncidentId}`}>{row.sourceIncidentNumber}</Typography> : "—"}</td>
-                <td>{row.priority}</td>
+                <td>{label(priorityLabels, row.priority)}</td>
                 <td>{row.severity}</td>
                 <td>{row.businessService?.name ?? "—"}</td>
                 <td>{row.configurationItem?.name ?? "—"}</td>

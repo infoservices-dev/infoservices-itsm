@@ -1,4 +1,4 @@
-import { Box, Button, Paper, TextField, Typography } from "@mui/material";
+import { Box, Button, Paper, TextField, Typography, type SxProps, type Theme } from "@mui/material";
 import type { FormEvent, ReactNode } from "react";
 
 const flatButton = {
@@ -12,10 +12,12 @@ export function FilterBar({
   children,
   onApply,
   onClear,
+  sx,
 }: {
   children: ReactNode;
   onApply: () => void;
   onClear: () => void;
+  sx?: SxProps<Theme>;
 }) {
   return (
     <Paper
@@ -34,6 +36,7 @@ export function FilterBar({
         backgroundImage: "none",
         border: "1px solid #e6ebf2",
         boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)",
+        ...sx,
       }}
     >
       {children}

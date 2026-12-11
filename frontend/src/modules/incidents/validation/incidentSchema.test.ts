@@ -18,6 +18,7 @@ describe("incidentSchema", () => {
     const result = incidentSchema.safeParse({
       shortDescription: "VPN drops for finance",
       description: "The finance floor loses the payroll tunnel every few minutes.",
+      priority: "P4",
       impact: "HIGH",
       urgency: "HIGH",
       severity: "CRITICAL",

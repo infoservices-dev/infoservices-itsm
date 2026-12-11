@@ -9,7 +9,11 @@ export interface IncidentListItem {
   ticketNumber: string;
   shortDescription: string;
   severity: string;
+  impact: string;
+  urgency: string;
   priority: string;
+  assignmentGroupId: string | null;
+  assignmentGroup: { id: string; name: string } | null;
   assignedTo: Person | null;
   assignedOn: string | null;
   status: string;
@@ -40,6 +44,7 @@ export interface IncidentDetail extends IncidentListItem {
   resolutionNotes: string | null;
   resolvedOn: string | null;
   caller: Person | null;
+  requestedFor: Person | null;
   resolvedBy: Person | null;
   category: { id: string; name: string } | null;
   subcategory: { id: string; name: string } | null;
@@ -49,6 +54,7 @@ export interface IncidentDetail extends IncidentListItem {
   categoryId: string | null;
   subcategoryId: string | null;
   callerId: string | null;
+  requestedForId: string | null;
   configurationItemId: string | null;
   businessServiceId: string | null;
   assignmentGroupId: string | null;

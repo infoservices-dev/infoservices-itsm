@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { Impact, Prisma, Urgency } from "../../generated/prisma/client";
 import { PrismaService } from "../../database/prisma.service";
 import { resolvePriority } from "../incidents/domain/incident-rules";
@@ -9,12 +9,69 @@ type Db = Prisma.TransactionClient | PrismaService;
 export class ConfigurationService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async categories() {
+  async categories(includeInactive = false) {
     const data = await this.prisma.incidentCategory.findMany({
-      where: { isActive: true },
+      where: includeInactive ? {} : { isActive: true },
       orderBy: { name: "asc" },
     });
     return { data };
+  }
+
+  async createCategory(input: { name: string; parentId?: string | null }) {
+    const name = input.name.trim();
+    const parentId = input.parentId ?? null;
+    if (!name) throw new BadRequestException("Enter a name.");
+    await this.assertCategoryParent(parentId, true);
+    await this.assertUniqueCategoryName(name, parentId);
+    const data = await this.prisma.incidentCategory.create({ data: { name, parentId } });
+    return { data };
+  }
+
+  async updateCategory(id: string, input: { name?: string; parentId?: string | null; isActive?: boolean }) {
+    const current = await this.prisma.incidentCategory.findUnique({ where: { id } });
+    if (!current) throw new NotFoundException("Category was not found.");
+    const name = input.name?.trim() ?? current.name;
+    if (!name) throw new BadRequestException("Enter a name.");
+    const parentId = input.parentId === undefined ? current.parentId : input.parentId;
+    if (parentId === id) throw new BadRequestException("A category cannot be its own parent.");
+    const childCount = await this.prisma.incidentCategory.count({ where: { parentId: id } });
+    if (parentId && childCount > 0) throw new BadRequestException("Move the subcategories before placing this category under another one.");
+    const parentChanged = parentId !== current.parentId;
+    const activating = input.isActive === true && !current.isActive;
+    await this.assertCategoryParent(parentId, parentChanged || activating);
+    if (activating && parentId) {
+      const parent = await this.prisma.incidentCategory.findUnique({ where: { id: parentId } });
+      if (parent && !parent.isActive) throw new BadRequestException("Activate the category before activating this subcategory.");
+    }
+    await this.assertUniqueCategoryName(name, parentId, id);
+    return this.prisma.$transaction(async (tx) => {
+      const data = await tx.incidentCategory.update({
+        where: { id },
+        data: { name, parentId, ...(input.isActive === undefined ? {} : { isActive: input.isActive }) },
+      });
+      if (input.isActive === false) {
+        await tx.incidentCategory.updateMany({ where: { parentId: id }, data: { isActive: false } });
+      }
+      return { data };
+    });
+  }
+
+  private async assertCategoryParent(parentId: string | null, requireActive: boolean) {
+    if (!parentId) return;
+    const parent = await this.prisma.incidentCategory.findUnique({ where: { id: parentId } });
+    if (!parent || parent.parentId) throw new BadRequestException("Choose a category for this subcategory.");
+    if (requireActive && !parent.isActive) throw new BadRequestException("That category is inactive.");
+  }
+
+  private async assertUniqueCategoryName(name: string, parentId: string | null, ignoreId?: string) {
+    const existing = await this.prisma.incidentCategory.findFirst({
+      where: {
+        parentId,
+        name: { equals: name, mode: "insensitive" },
+        ...(ignoreId ? { NOT: { id: ignoreId } } : {}),
+      },
+    });
+    if (existing) throw new BadRequestException(parentId ? "That subcategory already exists." : "That category already exists.");
   }
 
   async configurationItems(search?: string) {
@@ -82,6 +139,7 @@ export class ConfigurationService {
       categoryId?: string | null;
       subcategoryId?: string | null;
       callerId?: string | null;
+      requestedForId?: string | null;
       configurationItemId?: string | null;
       businessServiceId?: string | null;
       resolutionCode?: string | null;
@@ -100,6 +158,10 @@ export class ConfigurationService {
     if (input.callerId) {
       const caller = await db.user.findFirst({ where: { id: input.callerId, isActive: true } });
       if (!caller) throw new BadRequestException("Caller is not available.");
+    }
+    if (input.requestedForId) {
+      const requestedFor = await db.user.findFirst({ where: { id: input.requestedForId, isActive: true } });
+      if (!requestedFor) throw new BadRequestException("Requested for user is not available.");
     }
     if (input.configurationItemId) {
       const item = await db.configurationItem.findFirst({ where: { id: input.configurationItemId, isActive: true } });

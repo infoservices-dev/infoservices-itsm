@@ -2,6 +2,7 @@ import { MenuItem, TextField } from "@mui/material";
 import { DateFilter, FilterBar } from "../../../shared/components/FilterBar";
 import { UserLookup } from "../../../shared/components/UserLookup";
 import { pretty } from "../../changes/options";
+import { label, priorityLabels } from "../../../shared/utilities/labels";
 
 const states = ["NEW", "DECLARED", "ACKNOWLEDGED", "INVESTIGATING", "MITIGATING", "MONITORING", "RESOLVED", "PENDING_PIR", "CLOSED", "CANCELLED"];
 
@@ -51,7 +52,7 @@ export function MajorIncidentFilters({
       <TextField size="small" label="Source incident" value={draft.sourceIncidentNumber ?? ""} onChange={(event) => onChange("sourceIncidentNumber", event.target.value)} />
       <TextField select size="small" label="Priority" value={draft.priority ?? ""} onChange={(event) => onChange("priority", event.target.value)}>
         <MenuItem value="">All</MenuItem>
-        {["P1", "P2", "P3", "P4"].map((option) => <MenuItem key={option} value={option}>{option}</MenuItem>)}
+        {["P1", "P2", "P3", "P4", "P5"].map((option) => <MenuItem key={option} value={option}>{label(priorityLabels, option)}</MenuItem>)}
       </TextField>
       <TextField select size="small" label="Severity" value={draft.severity ?? ""} onChange={(event) => onChange("severity", event.target.value)}>
         <MenuItem value="">All</MenuItem>

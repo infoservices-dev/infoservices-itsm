@@ -26,6 +26,7 @@ export function MetricCard({
   tone,
   icon,
   selected,
+  filled,
   onClick,
 }: {
   label: string;
@@ -33,8 +34,10 @@ export function MetricCard({
   tone: MetricTone;
   icon?: ReactNode;
   selected?: boolean;
+  filled?: boolean;
   onClick?: () => void;
 }) {
+  const fill = "#1e40af";
   return (
     <Box
       component="button"
@@ -48,32 +51,33 @@ export function MetricCard({
         gap: 1.5,
         width: "100%",
         border: "1px solid",
-        borderColor: selected ? tone.main : "#e6ebf2",
+        borderColor: filled ? fill : selected ? tone.main : "#e6ebf2",
         textAlign: "left",
         cursor: "pointer",
         borderRadius: 2.5,
         px: 2,
         py: 1.75,
-        color: "#1b2430",
-        bgcolor: "#ffffff",
-        boxShadow: selected ? `0 0 0 3px ${tone.light}` : "0 1px 2px rgba(15, 23, 42, 0.04)",
-        transition: "border-color 160ms ease, box-shadow 160ms ease",
+        color: filled ? "#fff" : "#1b2430",
+        bgcolor: filled ? fill : "#ffffff",
+        boxShadow: selected ? `0 0 0 3px ${filled ? "#dbe6ff" : tone.light}` : "0 1px 2px rgba(15, 23, 42, 0.04)",
+        transition: "border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease",
         "&:hover": {
-          borderColor: tone.main,
-          boxShadow: "0 8px 20px rgba(15, 23, 42, 0.06)",
+          borderColor: filled ? "#1e3a8a" : tone.main,
+          bgcolor: filled ? "#1e3a8a" : "#ffffff",
+          boxShadow: filled ? "0 8px 20px rgba(30, 64, 175, 0.28)" : "0 8px 20px rgba(15, 23, 42, 0.06)",
         },
         "&:focus-visible": {
-          outline: `3px solid ${tone.main}`,
+          outline: `3px solid ${filled ? fill : tone.main}`,
           outlineOffset: 2,
         },
       }}
     >
-      <Box sx={{ width: 44, height: 44, borderRadius: 1.5, bgcolor: tone.main, color: "#fff", display: "grid", placeItems: "center", flexShrink: 0 }}>
+      <Box sx={{ width: 44, height: 44, borderRadius: 1.5, bgcolor: filled ? "#fff" : tone.main, color: filled ? fill : "#fff", display: "grid", placeItems: "center", flexShrink: 0 }}>
         {icon ?? <ConfirmationNumberOutlinedIcon fontSize="small" />}
       </Box>
       <Box sx={{ minWidth: 0 }}>
-        <Typography variant="body2" sx={{ color: "#5c6b7a", fontWeight: 650 }}>{label}</Typography>
-        <Typography variant="h4" sx={{ color: "#1b2430", fontWeight: 750, lineHeight: 1.15 }}>{value}</Typography>
+        <Typography variant="body2" sx={{ color: filled ? "#fff" : "#5c6b7a", fontWeight: 700, textTransform: "uppercase" }}>{label}</Typography>
+        <Typography variant="h4" sx={{ color: filled ? "#fff" : "#1b2430", fontWeight: 750, lineHeight: 1.15 }}>{value}</Typography>
       </Box>
     </Box>
   );

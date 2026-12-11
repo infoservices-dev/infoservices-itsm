@@ -170,8 +170,7 @@ describe("incident API", () => {
     expect(created.status).toBe(201);
     const hidden = await request(app.getHttpServer()).get(`/api/v1/incidents/${created.body.data.id}/notes`).set(auth(requester));
     expect(hidden.status).toBe(200);
-    expect(hidden.body.data.every((note: { noteType: string }) => note.noteType !== "WORK_NOTE")).toBe(true);
-    expect(hidden.body.data.some((note: { noteType: string }) => note.noteType === "ADDITIONAL_COMMENT")).toBe(true);
+    expect(hidden.body.data).toEqual([]);
     const visible = await request(app.getHttpServer()).get(`/api/v1/incidents/${created.body.data.id}/notes`).set(auth(admin));
     expect(visible.body.data.some((note: { noteType: string }) => note.noteType === "WORK_NOTE")).toBe(true);
 
@@ -190,5 +189,9 @@ describe("incident API", () => {
     expect(summary.status).toBe(200);
     expect(summary.body.data.total).toBeGreaterThanOrEqual(32);
     expect(summary.body.data.open + summary.body.data.resolved).toBeLessThanOrEqual(summary.body.data.total + summary.body.data.resolved);
+    expect(summary.body.data.assignedToMe).toBeGreaterThanOrEqual(0);
+    expect(summary.body.data.assignedToMyGroup).toBeGreaterThanOrEqual(0);
+    expect(summary.body.data.createdByMe).toBeGreaterThanOrEqual(0);
+    expect(summary.body.data.unassignedIncidents).toBeLessThanOrEqual(summary.body.data.total);
   });
 });

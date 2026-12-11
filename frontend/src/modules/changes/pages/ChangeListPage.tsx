@@ -283,7 +283,7 @@ export function ChangeListPage() {
                   return (
                     <th key={header.id}>
                       {field ? (
-                        <Button size="small" onClick={() => toggleSort(field)} sx={{ fontWeight: 700, textTransform: "none" }}>
+                        <Button size="small" onClick={() => toggleSort(field)} sx={{ fontWeight: 700, textTransform: "uppercase" }}>
                           {flexRender(header.column.columnDef.header, header.getContext())}{active ? (params.get("sortOrder") === "desc" ? " ↓" : " ↑") : ""}
                         </Button>
                       ) : flexRender(header.column.columnDef.header, header.getContext())}

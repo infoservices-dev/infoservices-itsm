@@ -38,6 +38,10 @@ export const theme = createTheme({
           backgroundColor: "#e7eefc",
           backgroundImage: "radial-gradient(900px 420px at 0% -10%, #c7d7ff 0%, transparent 55%), radial-gradient(700px 380px at 100% 0%, #ffd6ea 0%, transparent 50%)",
         },
+        "th, th .MuiButton-root, th .MuiTableSortLabel-root": {
+          fontWeight: 700,
+          textTransform: "uppercase",
+        },
       },
     },
     MuiButton: {
@@ -101,7 +105,7 @@ export const theme = createTheme({
     MuiTableCell: {
       styleOverrides: {
         root: { fontSize: 13, padding: "8px 10px" },
-        head: { fontWeight: 650, color: "#243140", backgroundColor: "#f8fafc" },
+        head: { fontWeight: 700, textTransform: "uppercase", color: "#243140", backgroundColor: "#f8fafc" },
       },
     },
   },

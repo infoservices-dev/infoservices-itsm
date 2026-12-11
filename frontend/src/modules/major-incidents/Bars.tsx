@@ -10,7 +10,7 @@ export function Bars({ title, rows }: { title: string; rows: Array<{ label: stri
         <Box key={row.label} sx={{ display: "grid", gridTemplateColumns: "140px 1fr 32px", gap: 1, alignItems: "center", mb: 0.75 }}>
           <Typography variant="body2" noWrap title={row.label}>{row.label}</Typography>
           <Box sx={{ height: 10, bgcolor: "action.hover", borderRadius: 99 }}>
-            <Box sx={{ width: `${(row.count / max) * 100}%`, height: "100%", borderRadius: 99, bgcolor: row.label === "P1" ? "error.main" : row.label === "P2" ? "warning.main" : "primary.main" }} />
+            <Box sx={{ width: `${(row.count / max) * 100}%`, height: "100%", borderRadius: 99, bgcolor: row.label.startsWith("P1") ? "error.main" : row.label.startsWith("P2") ? "warning.main" : "primary.main" }} />
           </Box>
           <Typography variant="body2">{row.count}</Typography>
         </Box>

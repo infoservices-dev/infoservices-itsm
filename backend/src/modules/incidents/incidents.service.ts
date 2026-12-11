@@ -42,6 +42,7 @@ const TRACKED = [
   "categoryId",
   "subcategoryId",
   "callerId",
+  "requestedForId",
   "contactInformation",
   "configurationItemId",
   "businessServiceId",
@@ -140,11 +141,15 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
 
   async summary(query: IncidentListQuery, user: AuthenticatedUser) {
     const where = buildIncidentWhere({ view: query.view }, user);
-    const [total, open, inProgress, resolved, byStatus, byPriority, bySeverity, byGroup, byCategory, created] = await Promise.all([
+    const [total, open, inProgress, resolved, assignedToMe, assignedToMyGroup, unassignedIncidents, createdByMe, byStatus, byPriority, bySeverity, byGroup, byCategory, created] = await Promise.all([
       this.prisma.incident.count({ where }),
       this.prisma.incident.count({ where: { AND: [where, { status: { in: OPEN_STATUSES } }] } }),
       this.prisma.incident.count({ where: { AND: [where, { status: IncidentStatus.IN_PROGRESS }] } }),
       this.prisma.incident.count({ where: { AND: [where, { status: IncidentStatus.RESOLVED }] } }),
+      this.prisma.incident.count({ where: buildIncidentWhere({ assignedTo: "me" }, user) }),
+      this.prisma.incident.count({ where: buildIncidentWhere({ assignmentGroupId: "mine" }, user) }),
+      this.prisma.incident.count({ where: buildIncidentWhere({ assignedTo: "unassigned" }, user) }),
+      this.prisma.incident.count({ where: buildIncidentWhere({ createdBy: "me" }, user) }),
       this.prisma.incident.groupBy({ by: ["status"], where, _count: { _all: true } }),
       this.prisma.incident.groupBy({ by: ["priority"], where, _count: { _all: true } }),
       this.prisma.incident.groupBy({ by: ["severity"], where, _count: { _all: true } }),
@@ -164,6 +169,10 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
         open,
         inProgress,
         resolved,
+        assignedToMe,
+        assignedToMyGroup,
+        unassignedIncidents,
+        createdByMe,
         byStatus: byStatus.map((row) => ({ status: row.status, count: row._count._all })),
         byPriority: byPriority.map((row) => ({ priority: row.priority, count: row._count._all })),
         bySeverity: bySeverity.map((row) => ({ severity: row.severity, count: row._count._all })),
@@ -189,13 +198,16 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
       take: 5000,
       include: listInclude,
     });
-    const header = ["Ticket Number", "Description", "Severity", "Priority", "Assigned To", "Assigned On", "Status", "Created By", "Created On", "Updated By", "Updated On"];
+    const header = ["Ticket Number", "Description", "Severity", "Impact", "Urgency", "Priority", "Assigned Group", "Assigned To", "Assigned On", "Status", "Created By", "Created On", "Updated By", "Updated On"];
     const lines = rows.map((row) =>
       [
         row.ticketNumber,
         row.shortDescription,
         row.severity,
+        row.impact,
+        row.urgency,
         row.priority,
+        row.assignmentGroup?.name ?? "",
         row.assignedTo ? `${row.assignedTo.firstName} ${row.assignedTo.lastName}` : "",
         row.assignedOn?.toISOString() ?? "",
         row.status,
@@ -231,7 +243,7 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
     const createdId = await this.prisma.$transaction(async (tx) => {
       await this.configuration.assertReferences(tx, dto);
       await this.assignments.assertAssignment(tx, dto.assignmentGroupId ?? null, dto.assignedToId ?? null);
-      const priority = await this.configuration.calculatePriority(tx, dto.impact, dto.urgency);
+      const priority = dto.priority ?? await this.configuration.calculatePriority(tx, dto.impact, dto.urgency);
       const ticketNumber = await this.tickets.next(tx);
       const assigned = Boolean(dto.assignmentGroupId || dto.assignedToId);
       const status = assigned ? IncidentStatus.ASSIGNED : IncidentStatus.NEW;
@@ -244,6 +256,7 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
           categoryId: dto.categoryId ?? null,
           subcategoryId: dto.subcategoryId ?? null,
           callerId: dto.callerId ?? user.id,
+          requestedForId: dto.requestedForId ?? dto.callerId ?? user.id,
           contactInformation: dto.contactInformation ?? null,
           configurationItemId: dto.configurationItemId ?? null,
           businessServiceId: dto.businessServiceId ?? null,
@@ -277,9 +290,6 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
       if (dto.initialWorkNote?.trim()) {
         await this.notes.add(user, incident.id, { noteType: "WORK_NOTE", content: dto.initialWorkNote }, tx);
       }
-      if (dto.initialComment?.trim()) {
-        await this.notes.add(user, incident.id, { noteType: "ADDITIONAL_COMMENT", content: dto.initialComment }, tx);
-      }
       if (dto.assignedToId && dto.assignedToId !== user.id) {
         await this.notifications.notify(tx, {
           userId: dto.assignedToId,
@@ -307,14 +317,14 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
     await this.prisma.$transaction(async (tx) => {
       const current = await this.requireMutable(tx, id, user, dto.version);
       const reopening = current.status === IncidentStatus.RESOLVED && dto.status === IncidentStatus.IN_PROGRESS;
-      const comment = dto.additionalComment?.trim() ?? "";
-      if (reopening && comment.length < 5) {
-        throw new BadRequestException("Additional comments are required to reopen an incident.");
+      const workNote = dto.additionalComment?.trim() ?? "";
+      if (reopening && workNote.length < 5) {
+        throw new BadRequestException("A work note is required to reopen an incident.");
       }
       const next = await this.merge(tx, current, dto, user);
       await this.persist(tx, current, next, user, dto.version);
       if (reopening) {
-        await this.notes.add(user, id, { noteType: NoteType.ADDITIONAL_COMMENT, content: comment }, tx);
+        await this.notes.add(user, id, { noteType: NoteType.WORK_NOTE, content: workNote }, tx);
       }
     });
     return { data: await this.load(this.prisma, id, user) };
@@ -335,6 +345,9 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
         assignedToId: dto.assignedToId ?? null,
         status: nextStatus,
       }, user), user, dto.version);
+      if (dto.workNote) {
+        await this.notes.add(user, id, { noteType: NoteType.WORK_NOTE, content: dto.workNote }, tx);
+      }
     });
     return { data: await this.load(this.prisma, id, user) };
   }
@@ -361,6 +374,7 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
     assign("categoryId", dto.categoryId);
     assign("subcategoryId", dto.subcategoryId);
     assign("callerId", dto.callerId);
+    assign("requestedForId", dto.requestedForId);
     assign("contactInformation", dto.contactInformation);
     assign("configurationItemId", dto.configurationItemId);
     assign("businessServiceId", dto.businessServiceId);
@@ -374,7 +388,8 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
     assign("resolutionCode", dto.resolutionCode);
     assign("resolutionNotes", dto.resolutionNotes);
     if (dto.categoryId === null) next.subcategoryId = null;
-    if (dto.impact || dto.urgency) {
+    if (dto.priority) next.priority = dto.priority;
+    else if (dto.impact || dto.urgency) {
       next.priority = await this.configuration.calculatePriority(tx, next.impact, next.urgency);
     }
     if (dto.status) next.status = dto.status;
@@ -429,6 +444,7 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
         categoryId: next.categoryId,
         subcategoryId: next.subcategoryId,
         callerId: next.callerId,
+        requestedForId: next.requestedForId,
         contactInformation: next.contactInformation,
         configurationItemId: next.configurationItemId,
         businessServiceId: next.businessServiceId,
@@ -486,7 +502,7 @@ export class IncidentsService implements OnModuleInit, OnModuleDestroy {
 
   private async label(tx: Prisma.TransactionClient, field: string, value: string | null): Promise<string | null> {
     if (!value) return null;
-    if (field === "assignedToId" || field === "callerId" || field === "resolvedById") {
+    if (field === "assignedToId" || field === "callerId" || field === "requestedForId" || field === "resolvedById") {
       const person = await tx.user.findUnique({ where: { id: value } });
       return person ? `${person.firstName} ${person.lastName}` : value;
     }

@@ -219,7 +219,7 @@ async function main() {
     [Impact.MEDIUM, Urgency.LOW, Priority.P4],
     [Impact.LOW, Urgency.HIGH, Priority.P3],
     [Impact.LOW, Urgency.MEDIUM, Priority.P4],
-    [Impact.LOW, Urgency.LOW, Priority.P4],
+    [Impact.LOW, Urgency.LOW, Priority.P5],
   ];
   await prisma.priorityMatrix.createMany({ data: matrix.map(([impact, urgency, calculatedPriority]) => ({ impact, urgency, calculatedPriority })) });
   await prisma.statusTransition.deleteMany();
@@ -471,6 +471,7 @@ async function main() {
         priority: index === 0 ? Priority.P1 : Priority.P3,
         status,
         callerId: id(callerEmail),
+        requestedForId: id(callerEmail),
         contactInformation: callerEmail,
         configurationItemId: cis.get(ciNames[index % ciNames.length]),
         businessServiceId: services.get(serviceNames[index % serviceNames.length]),

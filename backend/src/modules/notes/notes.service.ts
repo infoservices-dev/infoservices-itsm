@@ -20,11 +20,9 @@ export class NotesService {
 
   async list(user: AuthenticatedUser, incidentId: string) {
     await this.gate.require(incidentId, user);
+    if (!canSeeWorkNotes(user)) return { data: [] };
     const notes = await this.prisma.incidentNote.findMany({
-      where: {
-        incidentId,
-        ...(canSeeWorkNotes(user) ? {} : { noteType: NoteType.ADDITIONAL_COMMENT }),
-      },
+      where: { incidentId, noteType: NoteType.WORK_NOTE },
       include: { createdBy: { select: userSelect } },
       orderBy: { createdAt: "desc" },
     });
@@ -44,12 +42,12 @@ export class NotesService {
     if (isTerminalStatus(incident.status)) {
       throw new BadRequestException("Notes cannot be added to a closed or cancelled incident.");
     }
-    const permissions = permissionsFor(user, incident);
-    if (input.noteType === NoteType.WORK_NOTE && !permissions.canAddWorkNote) {
-      throw new ForbiddenException("You cannot add internal work notes.");
+    if (input.noteType !== NoteType.WORK_NOTE) {
+      throw new BadRequestException("Incidents accept work notes only.");
     }
-    if (input.noteType === NoteType.ADDITIONAL_COMMENT && !permissions.canAddComment) {
-      throw new ForbiddenException("You cannot add comments on this incident.");
+    const permissions = permissionsFor(user, incident);
+    if (!permissions.canAddWorkNote) {
+      throw new ForbiddenException("You cannot add internal work notes.");
     }
     const write = async (tx: Prisma.TransactionClient) => {
       const note = await tx.incidentNote.create({

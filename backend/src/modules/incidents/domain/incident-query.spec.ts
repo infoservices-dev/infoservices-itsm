@@ -41,6 +41,25 @@ describe("incident query builder", () => {
     expect(buildIncidentOrder({ sortBy: "passwordHash", sortOrder: "desc" })).toEqual({ createdAt: "desc" });
   });
 
+  it("limits group views to the caller's assignment groups", () => {
+    const agent: AuthenticatedUser = { ...manager, id: "agent-1", roles: [RoleName.SUPPORT_AGENT], groupIds: ["group-1"] };
+    const group = buildIncidentWhere({ view: "group" }, agent);
+    const waiting = buildIncidentWhere({ view: "group-unassigned" }, agent);
+    expect(JSON.stringify(group)).toContain("group-1");
+    expect(JSON.stringify(waiting)).toContain("group-1");
+    expect(JSON.stringify(waiting)).toContain("assignedToId");
+    const none = buildIncidentWhere({ view: "group" }, { ...agent, groupIds: [] });
+    expect(JSON.stringify(none)).toContain("\"in\":[]");
+  });
+
+  it("resolves me, my group, and unassigned to the caller", () => {
+    const agent: AuthenticatedUser = { ...manager, id: "agent-1", roles: [RoleName.SUPPORT_AGENT], groupIds: ["group-1"] };
+    expect(JSON.stringify(buildIncidentWhere({ assignedTo: "me" }, agent))).toContain("agent-1");
+    expect(JSON.stringify(buildIncidentWhere({ createdBy: "me" }, agent))).toContain("agent-1");
+    expect(JSON.stringify(buildIncidentWhere({ assignmentGroupId: "mine" }, agent))).toContain("group-1");
+    expect(JSON.stringify(buildIncidentWhere({ assignedTo: "unassigned" }, agent))).toContain("assignedToId");
+  });
+
   it("scopes a requester to their own records", () => {
     const requester: AuthenticatedUser = { ...manager, id: "requester-1", roles: [RoleName.REQUESTER] };
     const where = buildIncidentWhere({}, requester);

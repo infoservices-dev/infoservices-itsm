@@ -900,7 +900,7 @@ export class MajorIncidentsService {
       await tx.incidentNote.create({
         data: {
           incidentId,
-          noteType: NoteType.ADDITIONAL_COMMENT,
+          noteType: NoteType.WORK_NOTE,
           content: `Major incident ${current.majorIncidentNumber} was resolved. ${summary}`,
           createdById: actorId,
         },

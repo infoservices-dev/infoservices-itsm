@@ -75,7 +75,7 @@ const sections: Array<{ id: string; title: string; items: NavLinkItem[] }> = [
     items: [
       { label: "Users", to: "/admin/users" },
       { label: "Assignment Groups", to: "/admin/groups" },
-      { label: "Categories", to: "/admin/categories" },
+      { label: "Categories & Sub-categories", to: "/admin/categories" },
       { label: "Configuration Items", to: "/admin/configuration-items" },
       { label: "System Settings", to: "/admin/settings" },
     ],

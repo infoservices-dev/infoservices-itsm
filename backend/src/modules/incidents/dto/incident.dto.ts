@@ -112,6 +112,7 @@ export class IncidentQueryDto {
   @ApiPropertyOptional()
   @IsOptional()
   @Transform(emptyToNull)
+  @ValidateIf((_, value) => value !== "me")
   @IsUUID()
   createdBy?: string;
 
@@ -145,16 +146,16 @@ export class IncidentQueryDto {
   @IsDateString()
   updatedOnTo?: string;
 
-  @ApiPropertyOptional({ enum: ["all", "mine", "unassigned"] })
+  @ApiPropertyOptional({ enum: ["all", "mine", "unassigned", "group", "group-unassigned"] })
   @IsOptional()
   @Transform(emptyToNull)
-  @IsIn(["all", "mine", "unassigned"])
-  view?: "all" | "mine" | "unassigned";
+  @IsIn(["all", "mine", "unassigned", "group", "group-unassigned"])
+  view?: "all" | "mine" | "unassigned" | "group" | "group-unassigned";
 
   @ApiPropertyOptional()
   @IsOptional()
   @Transform(emptyToNull)
-  @ValidateIf((_, value) => value !== "unassigned")
+  @ValidateIf((_, value) => value !== "unassigned" && value !== "mine")
   @IsUUID()
   assignmentGroupId?: string;
 
@@ -201,6 +202,13 @@ export class IncidentFieldsDto {
   callerId?: string | null;
 
   @ApiPropertyOptional()
+  @Transform(emptyToNull)
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsUUID()
+  requestedForId?: string | null;
+
+  @ApiPropertyOptional()
   @Transform(({ value }) => (value === "" ? null : value))
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
@@ -241,6 +249,11 @@ export class IncidentFieldsDto {
   @ApiProperty({ enum: Severity })
   @IsEnum(Severity)
   severity!: Severity;
+
+  @ApiPropertyOptional({ enum: Priority })
+  @IsOptional()
+  @IsEnum(Priority)
+  priority?: Priority;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -336,6 +349,13 @@ export class UpdateIncidentDto {
   callerId?: string | null;
 
   @ApiPropertyOptional()
+  @Transform(emptyToNull)
+  @IsOptional()
+  @ValidateIf((_, value) => value !== null)
+  @IsUUID()
+  requestedForId?: string | null;
+
+  @ApiPropertyOptional()
   @Transform(({ value }) => (typeof value === "string" && value.trim() === "" ? null : value))
   @IsOptional()
   @ValidateIf((_, value) => value !== null)
@@ -379,6 +399,11 @@ export class UpdateIncidentDto {
   @IsOptional()
   @IsEnum(Severity)
   severity?: Severity;
+
+  @ApiPropertyOptional({ enum: Priority })
+  @IsOptional()
+  @IsEnum(Priority)
+  priority?: Priority;
 
   @ApiPropertyOptional()
   @IsOptional()
@@ -475,6 +500,18 @@ export class AssignIncidentDto {
   @ValidateIf((_, value) => value !== null)
   @IsUUID()
   assignedToId?: string | null;
+
+  @ApiPropertyOptional()
+  @Transform(({ value }) => {
+    if (typeof value !== "string") return value;
+    const trimmed = value.trim();
+    return trimmed === "" ? undefined : trimmed;
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(8000)
+  workNote?: string;
 }
 
 export class CreateNoteDto {

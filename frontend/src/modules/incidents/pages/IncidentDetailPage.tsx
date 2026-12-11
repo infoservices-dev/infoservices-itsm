@@ -5,7 +5,7 @@ import { Link as RouterLink, useNavigate, useParams, useSearchParams } from "rea
 import { api, errorMessage } from "../../../shared/services/api";
 import { useNotify } from "../../../app/notify";
 import { formatDateTime } from "../../../shared/utilities/format";
-import { label, priorityLabels, severityLabels, statusLabels } from "../../../shared/utilities/labels";
+import { impactLabels, label, priorityLabels, severityLabels, statusLabels, urgencyLabels } from "../../../shared/utilities/labels";
 import { ActivityTimeline } from "../components/ActivityTimeline";
 import type { IncidentDetail } from "../types";
 
@@ -18,7 +18,6 @@ export function IncidentDetailPage() {
   const notify = useNotify();
   const queryClient = useQueryClient();
   const [note, setNote] = useState("");
-  const [noteType, setNoteType] = useState<"WORK_NOTE" | "ADDITIONAL_COMMENT">("ADDITIONAL_COMMENT");
   const [dialog, setDialog] = useState<"assign" | "status" | "note" | "close" | "reopen" | null>(params.get("action") === "assign" ? "assign" : params.get("action") === "status" ? "status" : null);
   const [groupId, setGroupId] = useState("");
   const [assigneeId, setAssigneeId] = useState("");
@@ -75,8 +74,7 @@ export function IncidentDetailPage() {
             {!resolved && <Button variant="outlined" onClick={() => navigate(`/changes/new?incidentId=${record.id}`)}>Create change</Button>}
             {!resolved && record.permissions.canAssign && <Button variant="outlined" onClick={() => { setGroupId(record.assignmentGroupId ?? ""); setAssigneeId(record.assignedToId ?? ""); setDialog("assign"); }}>Assign</Button>}
             {!resolved && record.permissions.canUpdateStatus && <Button variant="outlined" onClick={() => { setNextStatus(record.allowedTransitions[0] ?? record.status); setDialog("status"); }}>Update Status</Button>}
-            {!resolved && record.permissions.canAddWorkNote && <Button variant="outlined" onClick={() => { setNoteType("WORK_NOTE"); setDialog("note"); }}>Add Work Note</Button>}
-            {record.permissions.canAddComment && <Button variant="outlined" onClick={() => { setNoteType("ADDITIONAL_COMMENT"); setDialog("note"); }}>Add Additional Comment</Button>}
+            {record.permissions.canAddWorkNote && <Button variant="outlined" onClick={() => { setNote(""); setDialog("note"); }}>Add Work Note</Button>}
             {resolved && record.allowedTransitions.includes("IN_PROGRESS") && <Button variant="outlined" onClick={() => { setNote(""); setDialog("reopen"); }}>Reopen</Button>}
             {!resolved && record.permissions.canResolve && <Button color="success" variant="outlined" onClick={() => { setNextStatus("RESOLVED"); setResolutionCode(record.resolutionCode ?? ""); setResolutionNotes(record.resolutionNotes ?? ""); setDialog("status"); }}>Resolve</Button>}
             {record.permissions.canClose && <Button variant="contained" onClick={() => setDialog("close")}>Close</Button>}
@@ -89,15 +87,16 @@ export function IncidentDetailPage() {
             ["Status", label(statusLabels, record.status)],
             ["Priority", label(priorityLabels, record.priority)],
             ["Severity", label(severityLabels, record.severity)],
-            ["Caller", record.caller?.name ?? "—"],
+            ["Caller / Requested by", record.caller?.name ?? "—"],
+            ["Requested for", record.requestedFor?.name ?? "—"],
             ["Contact", record.contactInformation ?? "—"],
             ["Location", record.affectedLocation ?? "—"],
           ]} />
           <Info title="Classification" rows={[
             ["Category", record.category?.name ?? "—"],
             ["Subcategory", record.subcategory?.name ?? "—"],
-            ["Impact", record.impact],
-            ["Urgency", record.urgency],
+            ["Impact", label(impactLabels, record.impact)],
+            ["Urgency", label(urgencyLabels, record.urgency)],
             ["Impacted users", String(record.impactedUsers)],
             ["Configuration item", record.configurationItem?.name ?? "—"],
             ["Business service", record.businessService?.name ?? "—"],
@@ -120,11 +119,11 @@ export function IncidentDetailPage() {
         </Box>
         <Box sx={{ display: "grid", gap: 2, alignContent: "start" }}>
           <Paper sx={{ p: 2 }}>
-            <Typography variant="h6" gutterBottom>Notes and comments</Typography>
-            {record.notes.length === 0 && <Typography color="text.secondary">No notes.</Typography>}
-            {[...record.notes].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((item) => (
+            <Typography variant="h6" gutterBottom>Work notes</Typography>
+            {record.notes.filter((item) => item.noteType === "WORK_NOTE").length === 0 && <Typography color="text.secondary">No work notes.</Typography>}
+            {record.notes.filter((item) => item.noteType === "WORK_NOTE").sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map((item) => (
               <Box key={item.id} sx={{ mb: 1.5 }}>
-                <Typography variant="caption" color="text.secondary">{item.noteType === "WORK_NOTE" ? "Work note" : "Additional comment"} · {item.createdBy?.name} · {formatDateTime(item.createdAt)}</Typography>
+                <Typography variant="caption" color="text.secondary">Work note · {item.createdBy?.name} · {formatDateTime(item.createdAt)}</Typography>
                 <Typography sx={{ whiteSpace: "pre-wrap" }}>{item.content}</Typography>
               </Box>
             ))}
@@ -219,8 +218,8 @@ export function IncidentDetailPage() {
       <Dialog open={dialog === "reopen"} onClose={() => setDialog(null)} fullWidth>
         <DialogTitle>Reopen incident</DialogTitle>
         <DialogContent sx={{ display: "grid", gap: 1, pt: 1 }}>
-          <Typography color="text.secondary">Add a comment explaining why {record.ticketNumber} is being reopened. The status returns to In Progress.</Typography>
-          <TextField label="Additional comments" fullWidth multiline minRows={3} value={note} onChange={(event) => setNote(event.target.value)} helperText="At least 5 characters." />
+          <Typography color="text.secondary">Add a work note explaining why {record.ticketNumber} is being reopened. The status returns to In Progress.</Typography>
+          <TextField label="Work Notes" fullWidth multiline minRows={3} value={note} onChange={(event) => setNote(event.target.value)} helperText="At least 5 characters." />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDialog(null)}>Cancel</Button>
@@ -241,13 +240,13 @@ export function IncidentDetailPage() {
         </DialogActions>
       </Dialog>
       <Dialog open={dialog === "note"} onClose={() => setDialog(null)} fullWidth>
-        <DialogTitle>{noteType === "WORK_NOTE" ? "Add work note" : "Add additional comment"}</DialogTitle>
+        <DialogTitle>Add work note</DialogTitle>
         <DialogContent>
           <TextField fullWidth multiline minRows={3} value={note} onChange={(event) => setNote(event.target.value)} sx={{ mt: 1 }} />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setDialog(null)}>Cancel</Button>
-          <Button variant="contained" onClick={() => action.mutate(async () => { await api.post(`/incidents/${record.id}/notes`, { noteType, content: note }); setNote(""); })}>Add</Button>
+          <Button variant="contained" onClick={() => action.mutate(async () => { await api.post(`/incidents/${record.id}/notes`, { noteType: "WORK_NOTE", content: note }); setNote(""); })}>Add</Button>
         </DialogActions>
       </Dialog>
     </Box>

@@ -49,7 +49,7 @@ export function IncidentListPage() {
   });
   const summary = useQuery({
     queryKey: ["incident-summary", view],
-    queryFn: async () => (await api.get<{ data: { total: number; open: number; inProgress: number; resolved: number } }>("/incidents/summary", { params: { view } })).data.data,
+    queryFn: async () => (await api.get<{ data: { total: number; open: number; inProgress: number; resolved: number; assignedToMe: number; assignedToMyGroup: number; unassignedIncidents: number; createdByMe: number } }>("/incidents/summary", { params: { view } })).data.data,
   });
 
   function updateParam(key: string, value: string) {
@@ -87,7 +87,46 @@ export function IncidentListPage() {
   }
 
   const sorting: SortingState = [{ id: queryParams.sortBy, desc: queryParams.sortOrder !== "asc" }];
-  const titles: Record<string, string> = { all: "All incidents", mine: "My incidents", unassigned: "Unassigned incidents" };
+  const assignedTo = params.get("assignedTo") ?? "";
+  const assignmentGroupId = params.get("assignmentGroupId") ?? "";
+  const createdBy = params.get("createdBy") ?? "";
+  const queueTitle = assignedTo === "me"
+    ? "Assigned to me"
+    : assignmentGroupId === "mine"
+      ? "Assigned to my group"
+      : assignedTo === "unassigned"
+        ? "Unassigned incidents"
+        : createdBy === "me"
+          ? "Created by me"
+          : "";
+  const titles: Record<string, string> = {
+    all: "All incidents",
+    mine: "Assigned to me",
+    unassigned: "Unassigned incidents",
+    group: "Assigned to my group",
+    "group-unassigned": "My group unassigned",
+  };
+
+  function showAll() {
+    const next = new URLSearchParams(params);
+    next.delete("view");
+    next.delete("status");
+    for (const key of ["assignedTo", "assignmentGroupId", "createdBy"]) next.delete(key);
+    next.set("page", "1");
+    setParams(next);
+  }
+
+  function selectQueue(queue: { assignedTo?: string; assignmentGroupId?: string; createdBy?: string }) {
+    const next = new URLSearchParams(params);
+    next.delete("view");
+    for (const key of ["assignedTo", "assignmentGroupId", "createdBy"] as const) {
+      const value = queue[key];
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    next.set("page", "1");
+    setParams(next);
+  }
 
   async function exportCsv() {
     const response = await api.get("/incidents/export", { params: queryParams, responseType: "blob" });
@@ -105,7 +144,7 @@ export function IncidentListPage() {
         <Box>
           <Typography variant="h4">Incident Management</Typography>
           <Typography color="text.secondary">Create, monitor, assign and resolve IT service incidents.</Typography>
-          <Typography variant="body2" color="text.secondary">{titles[view] ?? "All incidents"}</Typography>
+          <Typography variant="body2" color="text.secondary">{queueTitle || titles[view] || "All incidents"}</Typography>
         </Box>
         <Box sx={{ display: "flex", gap: 1, alignItems: "flex-start", flexWrap: "wrap" }}>
           <Button variant="contained" onClick={() => navigate("/incidents/new")}>Add Incident</Button>
@@ -117,10 +156,16 @@ export function IncidentListPage() {
         <SummaryCards
           {...summary.data}
           status={params.get("status") ?? ""}
-          onSelect={(status) => {
+          view={view}
+          assignedTo={assignedTo}
+          assignmentGroupId={assignmentGroupId}
+          createdBy={createdBy}
+          onSelectStatus={(status) => {
             setDraft((current) => ({ ...current, status }));
             updateParam("status", status);
           }}
+          onSelectQueue={selectQueue}
+          onShowAll={showAll}
         />
       )}
       <IncidentFilters
@@ -143,7 +188,7 @@ export function IncidentListPage() {
             rows={list.data.data}
             sorting={sorting}
             onSort={(id) => {
-              const map: Record<string, string> = { description: "shortDescription", createdOn: "createdAt", updatedOn: "updatedAt", assignedTo: "assignedOn" };
+              const map: Record<string, string> = { description: "shortDescription" };
               const sortBy = map[id] ?? id;
               const nextOrder = queryParams.sortBy === sortBy && queryParams.sortOrder === "asc" ? "desc" : "asc";
               const next = new URLSearchParams(params);

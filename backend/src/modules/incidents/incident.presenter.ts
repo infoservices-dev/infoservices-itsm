@@ -13,6 +13,7 @@ export function person(user: Person) {
 
 const listInclude = {
   assignedTo: { select: userSelect },
+  assignmentGroup: { select: { id: true, name: true } },
   createdBy: { select: userSelect },
   updatedBy: { select: userSelect },
 } as const;
@@ -20,6 +21,7 @@ const listInclude = {
 const detailInclude = {
   ...listInclude,
   caller: { select: userSelect },
+  requestedFor: { select: userSelect },
   resolvedBy: { select: userSelect },
   category: true,
   subcategory: true,
@@ -40,12 +42,16 @@ type ListIncident = {
   ticketNumber: string;
   shortDescription: string;
   severity: string;
+  impact: string;
+  urgency: string;
   priority: string;
   assignedOn: Date | null;
   status: string;
   createdAt: Date;
   updatedAt: Date;
   version: number;
+  assignmentGroupId: string | null;
+  assignmentGroup: { id: string; name: string } | null;
   assignedTo: Person;
   createdBy: Person;
   updatedBy: Person;
@@ -57,7 +63,11 @@ export function presentListItem(incident: ListIncident) {
     ticketNumber: incident.ticketNumber,
     shortDescription: incident.shortDescription,
     severity: incident.severity,
+    impact: incident.impact,
+    urgency: incident.urgency,
     priority: incident.priority,
+    assignmentGroupId: incident.assignmentGroupId,
+    assignmentGroup: incident.assignmentGroup ? { id: incident.assignmentGroup.id, name: incident.assignmentGroup.name } : null,
     assignedTo: person(incident.assignedTo),
     assignedOn: incident.assignedOn,
     status: incident.status,
@@ -81,6 +91,7 @@ export function presentDetail(
     resolutionNotes: string | null;
     resolvedOn: Date | null;
     caller: Person;
+    requestedFor: Person;
     resolvedBy: Person;
     category: { id: string; name: string } | null;
     subcategory: { id: string; name: string } | null;
@@ -90,6 +101,7 @@ export function presentDetail(
     categoryId: string | null;
     subcategoryId: string | null;
     callerId: string | null;
+    requestedForId: string | null;
     configurationItemId: string | null;
     businessServiceId: string | null;
     assignmentGroupId: string | null;
@@ -128,7 +140,7 @@ export function presentDetail(
 ) {
   const seeWorkNotes = canSeeWorkNotes(user);
   const notes = incident.notes
-    .filter((note) => seeWorkNotes || note.noteType !== NoteType.WORK_NOTE)
+    .filter((note) => seeWorkNotes && note.noteType === NoteType.WORK_NOTE)
     .map((note) => ({
       id: note.id,
       incidentId: incident.id,
@@ -137,7 +149,10 @@ export function presentDetail(
       createdAt: note.createdAt,
       createdBy: person(note.createdBy),
     }));
-  const history = incident.history.filter((entry) => seeWorkNotes || !(entry.actionType === HistoryActionType.NOTE_ADDED && entry.newValue === NoteType.WORK_NOTE));
+  const history = incident.history.filter((entry) => {
+    if (entry.actionType === HistoryActionType.NOTE_ADDED && entry.newValue !== NoteType.WORK_NOTE) return false;
+    return seeWorkNotes || entry.actionType !== HistoryActionType.NOTE_ADDED;
+  });
   const permissions = permissionsFor(user, incident);
   const transitions = allowedTargets(rules, incident.status).filter((status) => canTransitionTo(user, incident, status));
   const activity = [
@@ -157,7 +172,7 @@ export function presentDetail(
       fieldName: "note",
       oldValue: null,
       newValue: note.noteType,
-      summary: note.noteType === NoteType.WORK_NOTE ? "Work note added" : "Additional comment added",
+      summary: "Work note added",
       detail: note.content,
       occurredAt: note.createdAt,
       actor: note.createdBy,
@@ -176,6 +191,7 @@ export function presentDetail(
     resolutionNotes: incident.resolutionNotes,
     resolvedOn: incident.resolvedOn,
     caller: person(incident.caller),
+    requestedFor: person(incident.requestedFor),
     resolvedBy: person(incident.resolvedBy),
     category: incident.category,
     subcategory: incident.subcategory,
@@ -185,6 +201,7 @@ export function presentDetail(
     categoryId: incident.categoryId,
     subcategoryId: incident.subcategoryId,
     callerId: incident.callerId,
+    requestedForId: incident.requestedForId,
     configurationItemId: incident.configurationItemId,
     businessServiceId: incident.businessServiceId,
     assignmentGroupId: incident.assignmentGroupId,
@@ -224,7 +241,7 @@ function historySummary(action: HistoryActionType, fieldName: string, oldValue: 
   if (action === HistoryActionType.CLOSED) return "Incident closed";
   if (action === HistoryActionType.CANCELLED) return "Incident cancelled";
   if (action === HistoryActionType.ASSIGNED || action === HistoryActionType.REASSIGNED) return `Assignment updated`;
-  if (action === HistoryActionType.NOTE_ADDED) return newValue === NoteType.WORK_NOTE ? "Work note added" : "Additional comment added";
+  if (action === HistoryActionType.NOTE_ADDED) return "Work note added";
   if (action === HistoryActionType.ATTACHMENT_ADDED) return `Attachment added: ${newValue ?? ""}`;
   if (action === HistoryActionType.ATTACHMENT_REMOVED) return `Attachment removed: ${oldValue ?? ""}`;
   return `${fieldName} updated`;

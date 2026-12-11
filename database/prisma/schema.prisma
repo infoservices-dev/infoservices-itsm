@@ -32,6 +32,7 @@ enum Priority {
   P2
   P3
   P4
+  P5
 }
 
 enum IncidentStatus {
@@ -103,6 +104,7 @@ model User {
   memberships         GroupMember[]
   notifications       Notification[]
   incidentsAsCaller   Incident[]           @relation("IncidentCaller")
+  incidentsRequestedFor Incident[]         @relation("IncidentRequestedFor")
   incidentsAssigned   Incident[]           @relation("IncidentAssignee")
   incidentsResolved   Incident[]           @relation("IncidentResolver")
   incidentsCreated    Incident[]           @relation("IncidentCreatedBy")
@@ -314,6 +316,7 @@ model Incident {
   categoryId           String?        @db.Uuid @map("category_id")
   subcategoryId        String?        @db.Uuid @map("subcategory_id")
   callerId             String?        @db.Uuid @map("caller_id")
+  requestedForId       String?        @db.Uuid @map("requested_for_id")
   contactInformation   String?        @map("contact_information")
   configurationItemId  String?        @db.Uuid @map("configuration_item_id")
   businessServiceId    String?        @db.Uuid @map("business_service_id")
@@ -341,6 +344,7 @@ model Incident {
   category          IncidentCategory?   @relation("IncidentCategory", fields: [categoryId], references: [id])
   subcategory       IncidentCategory?   @relation("IncidentSubcategory", fields: [subcategoryId], references: [id])
   caller            User?               @relation("IncidentCaller", fields: [callerId], references: [id])
+  requestedFor      User?               @relation("IncidentRequestedFor", fields: [requestedForId], references: [id])
   configurationItem ConfigurationItem?  @relation(fields: [configurationItemId], references: [id])
   businessService   BusinessService?    @relation(fields: [businessServiceId], references: [id])
   assignmentGroup   AssignmentGroup?    @relation(fields: [assignmentGroupId], references: [id])
@@ -365,6 +369,7 @@ model Incident {
   @@index([createdById])
   @@index([updatedById])
   @@index([callerId])
+  @@index([requestedForId])
   @@index([archivedAt])
   @@map("incidents")
 }

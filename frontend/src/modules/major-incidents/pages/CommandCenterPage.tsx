@@ -6,6 +6,7 @@ import { useNotify } from "../../../app/notify";
 import { UserLookup } from "../../../shared/components/UserLookup";
 import { api, errorMessage } from "../../../shared/services/api";
 import { formatDateTime } from "../../../shared/utilities/format";
+import { label, priorityLabels } from "../../../shared/utilities/labels";
 import type { MajorIncidentDetail } from "../types";
 
 const nextStates: Record<string, string[]> = {
@@ -75,7 +76,7 @@ export function CommandCenterPage() {
       <Box sx={{ display: "grid", gridTemplateColumns: { lg: "1.4fr 1fr" }, gap: 2 }}>
         <Paper sx={{ p: 2 }}>
           <Typography variant="h6">Incident overview</Typography>
-          <Info label="Priority" value={record.priority} />
+          <Info label="Priority" value={label(priorityLabels, record.priority)} />
           <Info label="Severity" value={record.severity} />
           <Info label="State" value={record.state} />
           <Info label="Business service" value={record.businessService?.name} />
@@ -150,7 +151,7 @@ export function CommandCenterPage() {
         <Paper sx={{ p: 2 }}>
           <Typography variant="h6">Related incidents</Typography>
           {record.relatedIncidents.map((incident) => (
-            <Typography key={incident.id} component={RouterLink} to={`/incidents/${incident.id}`} sx={{ display: "block" }}>{incident.ticketNumber} · {incident.priority} · {incident.status} · {incident.assignedTo?.name ?? "Unassigned"}</Typography>
+            <Typography key={incident.id} component={RouterLink} to={`/incidents/${incident.id}`} sx={{ display: "block" }}>{incident.ticketNumber} · {label(priorityLabels, incident.priority)} · {incident.status} · {incident.assignedTo?.name ?? "Unassigned"}</Typography>
           ))}
           {record.sourceIncident && <Typography variant="body2">Source remains {record.sourceIncident.ticketNumber} and is never discarded.</Typography>}
           <TextField label="Incident id to associate" value={relatedId} onChange={(event) => setRelatedId(event.target.value)} sx={{ mt: 1 }} />

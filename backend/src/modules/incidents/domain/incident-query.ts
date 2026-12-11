@@ -9,6 +9,8 @@ const SORT_FIELDS = {
   shortDescription: "shortDescription",
   description: "shortDescription",
   severity: "severity",
+  impact: "impact",
+  urgency: "urgency",
   priority: "priority",
   assignedOn: "assignedOn",
   status: "status",
@@ -38,7 +40,7 @@ export interface IncidentListQuery {
   updatedBy?: string;
   updatedOnFrom?: string;
   updatedOnTo?: string;
-  view?: "all" | "mine" | "unassigned";
+  view?: "all" | "mine" | "unassigned" | "group" | "group-unassigned";
   assignmentGroupId?: string;
   categoryId?: string;
 }
@@ -93,6 +95,10 @@ export function buildIncidentWhere(query: IncidentListQuery, user: Authenticated
   const and: Prisma.IncidentWhereInput[] = [{ archivedAt: null }, scopeWhere(user)];
   if (query.view === "mine") and.push({ assignedToId: user.id });
   if (query.view === "unassigned") and.push({ assignedToId: null });
+  if (query.view === "group" || query.view === "group-unassigned") {
+    and.push(user.groupIds.length === 0 ? { id: { in: [] } } : { assignmentGroupId: { in: user.groupIds } });
+  }
+  if (query.view === "group-unassigned") and.push({ assignedToId: null });
   if (query.search) {
     and.push({
       OR: [
@@ -114,16 +120,20 @@ export function buildIncidentWhere(query: IncidentListQuery, user: Authenticated
   if (query.severity) and.push({ severity: query.severity });
   if (query.priority) and.push({ priority: query.priority });
   if (query.assignmentGroupId === "unassigned") and.push({ assignmentGroupId: null });
-  else if (query.assignmentGroupId) and.push({ assignmentGroupId: query.assignmentGroupId });
+  else if (query.assignmentGroupId === "mine") {
+    and.push(user.groupIds.length === 0 ? { id: { in: [] } } : { assignmentGroupId: { in: user.groupIds } });
+  } else if (query.assignmentGroupId) and.push({ assignmentGroupId: query.assignmentGroupId });
   if (query.categoryId === "unassigned") and.push({ categoryId: null });
   else if (query.categoryId) and.push({ categoryId: query.categoryId });
   if (query.assignedTo === "unassigned") and.push({ assignedToId: null });
+  else if (query.assignedTo === "me") and.push({ assignedToId: user.id });
   else if (query.assignedTo) and.push({ assignedToId: query.assignedTo });
   const assignedOn = dateRange(query.assignedOnFrom, query.assignedOnTo);
   if (assignedOn) and.push({ assignedOn });
   const statuses = parseStatuses(query.status);
   if (statuses) and.push({ status: { in: statuses } });
-  if (query.createdBy) and.push({ createdById: query.createdBy });
+  if (query.createdBy === "me") and.push({ createdById: user.id });
+  else if (query.createdBy) and.push({ createdById: query.createdBy });
   const createdOn = dateRange(query.createdOnFrom, query.createdOnTo);
   if (createdOn) and.push({ createdAt: createdOn });
   if (query.updatedBy) and.push({ updatedById: query.updatedBy });

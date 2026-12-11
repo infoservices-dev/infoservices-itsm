@@ -14,7 +14,7 @@ interface Summary {
 }
 
 const statusOrder = ["NEW", "ASSIGNED", "IN_PROGRESS", "ON_HOLD", "RESOLVED", "CLOSED", "CANCELLED"];
-const priorityOrder = ["P1", "P2", "P3", "P4"];
+const priorityOrder = ["P1", "P2", "P3", "P4", "P5"];
 const severityOrder = ["CRITICAL", "HIGH", "MEDIUM", "LOW"];
 
 function byOrder(order: string[]) {
