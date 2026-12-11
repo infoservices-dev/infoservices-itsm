@@ -1,38 +1,42 @@
 import { Alert, Box, Button, LinearProgress, Paper, TablePagination, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import type { SortingState } from "@tanstack/react-table";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api, errorMessage } from "../../../shared/services/api";
-import { useDebouncedValue } from "../../../shared/hooks/useDebouncedValue";
+import { IncidentFilters, incidentFilterKeys } from "../components/IncidentFilters";
 import { SummaryCards } from "../components/SummaryCards";
 import { IncidentTable } from "../components/IncidentTable";
 import type { IncidentListItem, PageResult } from "../types";
 
-const textKeys = ["ticketNumber", "description", "search"] as const;
+function readDraft(params: URLSearchParams): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const key of incidentFilterKeys) {
+    const value = params.get(key);
+    if (value) values[key] = value;
+  }
+  return values;
+}
 
 export function IncidentListPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const view = params.get("view") ?? "all";
-  const [draft, setDraft] = useState<Record<string, string>>({});
-  const debounced = useDebouncedValue(draft, 300);
-  const filters = useMemo(() => {
+  const [draft, setDraft] = useState<Record<string, string>>(() => readDraft(params));
+  useEffect(() => {
+    setDraft(readDraft(params));
+  }, [params]);
+
+  const applied = useMemo(() => {
     const values: Record<string, string> = {};
-    params.forEach((value, key) => { values[key] = value; });
-    return { ...values, ...draft };
-  }, [draft, params]);
-  const requested = useMemo(() => {
-    const values: Record<string, string> = {};
-    params.forEach((value, key) => { values[key] = value; });
-    for (const key of textKeys) {
-      if (key in debounced) values[key] = debounced[key];
-    }
+    params.forEach((value, key) => {
+      if (!["page", "pageSize", "sortBy", "sortOrder", "view"].includes(key)) values[key] = value;
+    });
     return values;
-  }, [debounced, params]);
+  }, [params]);
 
   const queryParams = {
-    ...requested,
+    ...applied,
     view,
     page: Number(params.get("page") ?? 1),
     pageSize: Number(params.get("pageSize") ?? 25),
@@ -56,17 +60,30 @@ export function IncidentListPage() {
     setParams(next);
   }
 
-  function onFilter(key: string, value: string) {
-    if (textKeys.includes(key as (typeof textKeys)[number])) {
-      setDraft((current) => ({ ...current, [key]: value }));
-      const next = new URLSearchParams(params);
+  function applyFilters() {
+    const next = new URLSearchParams();
+    if (view !== "all") next.set("view", view);
+    const pageSize = params.get("pageSize");
+    if (pageSize) next.set("pageSize", pageSize);
+    const sortBy = params.get("sortBy");
+    const sortOrder = params.get("sortOrder");
+    if (sortBy) next.set("sortBy", sortBy);
+    if (sortOrder) next.set("sortOrder", sortOrder);
+    next.set("page", "1");
+    for (const key of incidentFilterKeys) {
+      const value = draft[key]?.trim();
       if (value) next.set(key, value);
-      else next.delete(key);
-      next.set("page", "1");
-      setParams(next);
-      return;
     }
-    updateParam(key, value);
+    setParams(next);
+  }
+
+  function clearFilters() {
+    setDraft({});
+    const next = new URLSearchParams();
+    if (view !== "all") next.set("view", view);
+    const pageSize = params.get("pageSize");
+    if (pageSize) next.set("pageSize", pageSize);
+    setParams(next);
   }
 
   const sorting: SortingState = [{ id: queryParams.sortBy, desc: queryParams.sortOrder !== "asc" }];
@@ -94,31 +111,37 @@ export function IncidentListPage() {
           <Button variant="contained" onClick={() => navigate("/incidents/new")}>Add Incident</Button>
           <Button variant="outlined" onClick={() => void exportCsv()}>Export to CSV</Button>
           <Button variant="outlined" onClick={() => { void list.refetch(); void summary.refetch(); }}>Refresh</Button>
-          <Button variant="text" onClick={() => { setDraft({}); setParams(view === "all" ? {} : { view }); }}>Clear Filters</Button>
         </Box>
       </Box>
       {summary.data && (
         <SummaryCards
           {...summary.data}
           status={params.get("status") ?? ""}
-          onSelect={(status) => updateParam("status", status)}
+          onSelect={(status) => {
+            setDraft((current) => ({ ...current, status }));
+            updateParam("status", status);
+          }}
         />
       )}
+      <IncidentFilters
+        draft={draft}
+        onChange={(key, value) => setDraft((current) => ({ ...current, [key]: value }))}
+        onApply={applyFilters}
+        onClear={clearFilters}
+      />
       <Paper sx={{ overflow: "hidden" }}>
         {(list.isLoading || list.isFetching) && <LinearProgress />}
         {list.isError && <Alert severity="error" action={<Button onClick={() => void list.refetch()}>Retry</Button>}>{errorMessage(list.error)}</Alert>}
         {!list.isLoading && !list.isError && list.data?.data.length === 0 && (
           <Box sx={{ p: 4, textAlign: "center" }}>
             <Typography variant="h6">No incidents match these filters</Typography>
-            <Typography color="text.secondary">Adjust the column filters or create a new incident.</Typography>
+            <Typography color="text.secondary">Adjust the filters or create a new incident.</Typography>
           </Box>
         )}
         {list.data && list.data.data.length > 0 && (
           <IncidentTable
             rows={list.data.data}
-            filters={{ ...filters, ...draft }}
             sorting={sorting}
-            onFilter={onFilter}
             onSort={(id) => {
               const map: Record<string, string> = { description: "shortDescription", createdOn: "createdAt", updatedOn: "updatedAt", assignedTo: "assignedOn" };
               const sortBy = map[id] ?? id;

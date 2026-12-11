@@ -1,10 +1,9 @@
 import MoreVertIcon from "@mui/icons-material/MoreVert";
-import { Box, Chip, IconButton, Menu, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TableSortLabel, TextField } from "@mui/material";
+import { Box, Chip, IconButton, Menu, MenuItem, Table, TableBody, TableCell, TableHead, TableRow, TableSortLabel } from "@mui/material";
 import { getCoreRowModel, useReactTable, type SortingState } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
-import { UserLookup } from "../../../shared/components/UserLookup";
-import { label, priorities, priorityLabels, severities, severityLabels, statuses, statusLabels } from "../../../shared/utilities/labels";
+import { label, priorityLabels, severityLabels, statusLabels } from "../../../shared/utilities/labels";
 import { formatDateTime } from "../../../shared/utilities/format";
 import type { IncidentListItem } from "../types";
 
@@ -39,15 +38,11 @@ const tone: Record<string, "default" | "primary" | "success" | "warning" | "erro
 
 export function IncidentTable({
   rows,
-  filters,
   sorting,
-  onFilter,
   onSort,
 }: {
   rows: IncidentListItem[];
-  filters: Record<string, string>;
   sorting: SortingState;
-  onFilter: (key: string, value: string) => void;
   onSort: (id: string) => void;
 }) {
   const navigate = useNavigate();
@@ -79,11 +74,6 @@ export function IncidentTable({
               ))}
             </TableRow>
           ))}
-          <TableRow>
-            {columns.map(([id]) => (
-              <TableCell key={id} sx={{ bgcolor: "#fff" }}>{filterControl(id, filters, onFilter)}</TableCell>
-            ))}
-          </TableRow>
         </TableHead>
         <TableBody>
           {rows.map((row) => (
@@ -127,43 +117,3 @@ export function IncidentTable({
   );
 }
 
-function filterControl(id: string, filters: Record<string, string>, onFilter: (key: string, value: string) => void) {
-  if (id === "actions") return null;
-  if (id === "severity" || id === "priority" || id === "status") {
-    const options = id === "severity" ? severities : id === "priority" ? priorities : statuses;
-    const names = id === "severity" ? severityLabels : id === "priority" ? priorityLabels : statusLabels;
-    const current = id === "status" ? filters.status?.split(",").filter(Boolean) ?? [] : filters[id] ? [filters[id]] : [];
-    return (
-      <TextField
-        select
-        size="small"
-        fullWidth
-        value={id === "status" ? current : filters[id] ?? ""}
-        slotProps={{ select: { multiple: id === "status" } }}
-        onChange={(event) => {
-          const value = event.target.value;
-          onFilter(id, Array.isArray(value) ? value.join(",") : value);
-        }}
-        aria-label={`Filter ${id}`}
-      >
-        {id !== "status" && <MenuItem value="">All</MenuItem>}
-        {options.map((option) => <MenuItem key={option} value={option}>{names[option]}</MenuItem>)}
-      </TextField>
-    );
-  }
-  if (id === "assignedTo" || id === "createdBy" || id === "updatedBy") {
-    const key = id === "assignedTo" ? "assignedTo" : id === "createdBy" ? "createdBy" : "updatedBy";
-    return <UserLookup label="" value={filters[key] ?? ""} onChange={(value) => onFilter(key, value)} />;
-  }
-  if (id === "assignedOn" || id === "createdOn" || id === "updatedOn") {
-    const prefix = id === "assignedOn" ? "assignedOn" : id === "createdOn" ? "createdOn" : "updatedOn";
-    return (
-      <Box sx={{ display: "grid", gap: 0.5 }}>
-        <TextField size="small" type="date" value={filters[`${prefix}From`] ?? ""} onChange={(event) => onFilter(`${prefix}From`, event.target.value)} aria-label={`${id} from`} />
-        <TextField size="small" type="date" value={filters[`${prefix}To`] ?? ""} onChange={(event) => onFilter(`${prefix}To`, event.target.value)} aria-label={`${id} to`} />
-      </Box>
-    );
-  }
-  const key = id === "description" ? "description" : "ticketNumber";
-  return <TextField size="small" fullWidth value={filters[key] ?? ""} onChange={(event) => onFilter(key, event.target.value)} aria-label={`Filter ${id}`} />;
-}

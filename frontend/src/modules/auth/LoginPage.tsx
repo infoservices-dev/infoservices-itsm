@@ -32,12 +32,9 @@ export function LoginPage() {
   return (
     <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center", bgcolor: shell.sidebar, px: 2 }}>
       <Paper component="form" onSubmit={onSubmit} sx={{ width: "100%", maxWidth: 420, p: 4 }}>
-        <Box sx={{ display: "flex", gap: 1.5, alignItems: "center", mb: 3 }}>
-          <Box sx={{ width: 40, height: 40, borderRadius: 1, bgcolor: "primary.main", color: "white", display: "grid", placeItems: "center", fontWeight: 700 }}>{branding.mark}</Box>
-          <Box>
-            <Typography variant="h6">{branding.name}</Typography>
-            <Typography color="text.secondary" variant="body2">{branding.product}</Typography>
-          </Box>
+        <Box sx={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 1, mb: 3 }}>
+          <Box component="img" src={branding.logo} alt={branding.logoAlt} sx={{ width: "100%", maxWidth: 280, height: "auto", display: "block" }} />
+          <Typography variant="h6">{branding.name}</Typography>
         </Box>
         <Typography variant="h5" sx={{ mb: 0.5 }}>Sign in</Typography>
         <Typography color="text.secondary" sx={{ mb: 2 }}>Use your development directory account.</Typography>

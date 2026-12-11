@@ -108,10 +108,10 @@ export const theme = createTheme({
 });
 
 export const shell = {
-  sidebar: "#0b1f3a",
-  sidebarBorder: "#163154",
-  sidebarText: "#d5deea",
-  sidebarMuted: "#93a4ba",
-  sidebarActive: "#16375f",
-  accent: "#4c9aff",
+  sidebar: "#f8fafc",
+  sidebarBorder: "#e6ebf2",
+  sidebarText: "#1b2430",
+  sidebarMuted: "#5c6b7a",
+  sidebarActive: "#e8eefc",
+  accent: "#1d4ed8",
 };

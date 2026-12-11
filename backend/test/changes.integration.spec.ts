@@ -20,10 +20,10 @@ describe("change API", () => {
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.init();
     admin = await login("admin@itsm.local");
-    requester = await login("requester@itsm.local");
-    tech = await login("tech.approver@itsm.local");
-    readonlyToken = await login("readonly@itsm.local");
-    manager = await login("change.manager@itsm.local");
+    requester = await login("riley.nguyen@itsm.local");
+    tech = await login("sam.okoye@itsm.local");
+    readonlyToken = await login("jamie.cole@itsm.local");
+    manager = await login("morgan.chen@itsm.local");
   });
 
   afterAll(async () => {

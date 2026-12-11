@@ -39,6 +39,7 @@ export function UserLookup({
   return (
     <Autocomplete
       size="small"
+      sx={{ width: "100%" }}
       options={choices}
       value={selected}
       inputValue={input}

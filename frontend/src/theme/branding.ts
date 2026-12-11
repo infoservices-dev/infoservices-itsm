@@ -1,5 +1,6 @@
 export const branding = {
-  name: "ITSM",
-  product: "Service Management",
-  mark: "IT",
+  name: "IT Service Management",
+  logo: "/infoservices-logo.jpg",
+  mark: "/infoservices-mark.jpg",
+  logoAlt: "InfoServices",
 };

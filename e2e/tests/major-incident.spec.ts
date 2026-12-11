@@ -7,7 +7,7 @@ test("a P1 incident opens a major incident command center and a P2 incident appe
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 
-  await page.getByRole("link", { name: "All Major Incidents" }).click();
+  await page.goto("/major-incidents?view=all");
   await expect(page.getByRole("heading", { name: "Major Incident Management" })).toBeVisible();
 
   await page.getByRole("link", { name: "All Incidents" }).click();
@@ -43,6 +43,6 @@ test("a P1 incident opens a major incident command center and a P2 incident appe
   const detail = await page.request.get(`/api/v1/incidents/${incident.data.id}`, { headers: { Authorization: `Bearer ${token}` } });
   const body = await detail.json() as { data: { majorIncident: { majorIncidentNumber: string } } };
   expect(body.data.majorIncident.majorIncidentNumber).toMatch(/^MI\d{7}$/);
-  await page.getByRole("link", { name: "All Major Incidents" }).click();
+  await page.goto("/major-incidents?view=all");
   await expect(page.getByRole("link", { name: body.data.majorIncident.majorIncidentNumber })).toBeVisible();
 });

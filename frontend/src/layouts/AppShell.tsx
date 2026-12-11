@@ -1,14 +1,40 @@
+import AdminPanelSettingsOutlined from "@mui/icons-material/AdminPanelSettingsOutlined";
+import ChangeCircleOutlined from "@mui/icons-material/ChangeCircleOutlined";
+import ChevronLeft from "@mui/icons-material/ChevronLeft";
+import ChevronRight from "@mui/icons-material/ChevronRight";
+import ConfirmationNumberOutlined from "@mui/icons-material/ConfirmationNumberOutlined";
 import ExpandLess from "@mui/icons-material/ExpandLess";
 import ExpandMore from "@mui/icons-material/ExpandMore";
 import MenuIcon from "@mui/icons-material/Menu";
-import { AppBar, Box, Collapse, Divider, Drawer, IconButton, List, ListItemButton, ListItemText, Toolbar, Typography } from "@mui/material";
+import { AppBar, Box, Collapse, Divider, Drawer, IconButton, List, ListItemButton, ListItemText, Menu, MenuItem, Toolbar, Tooltip, Typography } from "@mui/material";
+import type { SvgIconComponent } from "@mui/icons-material";
 import { useEffect, useState } from "react";
 import { Link as RouterLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { branding } from "../theme/branding";
 import { shell } from "../theme/theme";
 import { useAuth } from "../modules/auth/AuthContext";
 
+function isAdmin(roles: string[] | undefined): boolean {
+  return roles?.includes("ITSM_ADMINISTRATOR") ?? false;
+}
+
 const drawerWidth = 268;
+const collapsedWidth = 80;
+const collapsedStorageKey = "itsm.nav.collapsed";
+
+const sectionIcons: Record<string, SvgIconComponent> = {
+  incidents: ConfirmationNumberOutlined,
+  changes: ChangeCircleOutlined,
+  admin: AdminPanelSettingsOutlined,
+};
+
+function readCollapsed(): boolean {
+  try {
+    return localStorage.getItem(collapsedStorageKey) === "1";
+  } catch {
+    return false;
+  }
+}
 
 interface NavLinkItem {
   label: string;
@@ -24,21 +50,6 @@ const sections: Array<{ id: string; title: string; items: NavLinkItem[] }> = [
       { label: "All Incidents", to: "/incidents?view=all" },
       { label: "My Incidents", to: "/incidents?view=mine" },
       { label: "Unassigned Incidents", to: "/incidents?view=unassigned" },
-    ],
-  },
-  {
-    id: "major",
-    title: "Major Incident Management",
-    items: [
-      { label: "Dashboard", to: "/major-incidents/dashboard" },
-      { label: "All Major Incidents", to: "/major-incidents?view=all" },
-      { label: "Active Major Incidents", to: "/major-incidents?view=active" },
-      { label: "My Major Incidents", to: "/major-incidents?view=mine" },
-      { label: "Pending Assignment", to: "/major-incidents?view=pending_assignment" },
-      { label: "Pending Acknowledgement", to: "/major-incidents?view=pending_ack" },
-      { label: "Resolved Major Incidents", to: "/major-incidents?view=resolved" },
-      { label: "Closed Major Incidents", to: "/major-incidents?view=closed" },
-      { label: "Major Incident Reports", to: "/major-incidents/reports" },
     ],
   },
   {
@@ -93,6 +104,8 @@ function linkActive(to: string, pathname: string, search: string, items: NavLink
 
 function NavItems({ onNavigate }: { onNavigate?: () => void }) {
   const location = useLocation();
+  const { user } = useAuth();
+  const visibleSections = sections.filter((section) => section.id !== "admin" || isAdmin(user?.roles));
   const activeSection = sectionForPath(location.pathname);
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(sections.map((section) => [section.id, true])),
@@ -105,7 +118,7 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
 
   return (
     <>
-      {sections.map((section) => {
+      {visibleSections.map((section) => {
         const expanded = openSections[section.id] ?? true;
         return (
           <Box key={section.id} sx={{ mb: 0.5 }}>
@@ -115,16 +128,15 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
               sx={{
                 mx: 1,
                 borderRadius: 1,
-                color: "white",
-                bgcolor: shell.sidebar,
-                "&:hover": { bgcolor: "rgba(255,255,255,0.08)" },
+                color: "#1b2430",
+                "&:hover": { bgcolor: "#eef2f7" },
               }}
             >
               <ListItemText primary={section.title} slotProps={{ primary: { sx: { fontWeight: 700, fontSize: "0.9rem", lineHeight: 1.3 } } }} />
               {expanded ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />}
             </ListItemButton>
             <Collapse in={expanded} timeout="auto" unmountOnExit>
-              <Box sx={{ mx: 1, mt: 0.5, py: 0.5, bgcolor: "#ffffff", borderRadius: 1 }}>
+              <Box sx={{ mx: 1, mt: 0.25, py: 0.25 }}>
                 {section.items.map((link) => {
                   const selected = linkActive(link.to, location.pathname, location.search, section.items);
                   return (
@@ -138,13 +150,13 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
                       sx={{
                         mx: 0.75,
                         my: 0.25,
-                        borderRadius: 1,
-                        color: "#1b2430",
-                        "&:hover": { bgcolor: "#e8eef8" },
+                        borderRadius: 1.5,
+                        color: "#334155",
+                        "&:hover": { bgcolor: "#eef2f7" },
                         "&.active": {
-                          bgcolor: "#1d4ed8",
-                          color: "#ffffff",
-                          "&:hover": { bgcolor: "#1e40af" },
+                          bgcolor: "#e8eefc",
+                          color: "#1d4ed8",
+                          "&:hover": { bgcolor: "#dbe6ff" },
                         },
                       }}
                     >
@@ -161,33 +173,152 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-export function AppShell() {
-  const [open, setOpen] = useState(false);
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-  const drawer = (
-    <Box sx={{ height: "100%", bgcolor: shell.sidebar, color: shell.sidebarText, display: "flex", flexDirection: "column" }}>
-      <Box sx={{ display: "flex", gap: 1.25, alignItems: "center", px: 2, py: 2 }}>
-        <Box sx={{ width: 34, height: 34, borderRadius: 1, bgcolor: shell.accent, color: "white", display: "grid", placeItems: "center", fontWeight: 700, fontSize: 13 }}>{branding.mark}</Box>
-        <Box>
-          <Typography sx={{ fontWeight: 700, lineHeight: 1.1 }}>{branding.name}</Typography>
-          <Typography sx={{ color: shell.sidebarMuted, fontSize: 11 }}>{branding.product}</Typography>
-        </Box>
-      </Box>
-      <Divider sx={{ borderColor: shell.sidebarBorder }} />
-      <List sx={{ flex: 1, overflow: "auto", py: 1 }}>
-        <NavItems onNavigate={() => setOpen(false)} />
-      </List>
+function CollapsedNav({ onNavigate }: { onNavigate?: () => void }) {
+  const location = useLocation();
+  const { user } = useAuth();
+  const visibleSections = sections.filter((section) => section.id !== "admin" || isAdmin(user?.roles));
+  const activeSection = sectionForPath(location.pathname);
+  const [menu, setMenu] = useState<{ id: string; anchor: HTMLElement } | null>(null);
+  const openSection = visibleSections.find((section) => section.id === menu?.id);
+
+  return (
+    <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0.5 }}>
+      {visibleSections.map((section) => {
+        const Icon = sectionIcons[section.id];
+        const selected = activeSection === section.id;
+        return (
+          <Tooltip key={section.id} title={section.title} placement="right">
+            <IconButton
+              aria-label={section.title}
+              aria-expanded={menu?.id === section.id}
+              onClick={(event) => setMenu({ id: section.id, anchor: event.currentTarget })}
+              sx={{
+                color: selected ? "#1d4ed8" : "#334155",
+                bgcolor: selected ? "#e8eefc" : "transparent",
+                "&:hover": { bgcolor: selected ? "#dbe6ff" : "#eef2f7" },
+              }}
+            >
+              {Icon ? <Icon /> : null}
+            </IconButton>
+          </Tooltip>
+        );
+      })}
+      <Menu
+        anchorEl={menu?.anchor ?? null}
+        open={Boolean(openSection)}
+        onClose={() => setMenu(null)}
+        anchorOrigin={{ vertical: "top", horizontal: "right" }}
+        transformOrigin={{ vertical: "top", horizontal: "left" }}
+      >
+        {openSection?.items.map((link) => {
+          const selected = linkActive(link.to, location.pathname, location.search, openSection.items);
+          return (
+            <MenuItem
+              key={link.to}
+              component={RouterLink}
+              to={link.to}
+              selected={selected}
+              onClick={() => {
+                setMenu(null);
+                onNavigate?.();
+              }}
+            >
+              {link.label}
+            </MenuItem>
+          );
+        })}
+      </Menu>
     </Box>
   );
+}
+
+function BrandHeader({ collapsed, onToggle }: { collapsed: boolean; onToggle?: () => void }) {
+  if (collapsed) {
+    return (
+      <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0.5, px: 0.5, pt: 1.5, pb: 1 }}>
+        <Box component="img" src={branding.mark} alt={branding.logoAlt} sx={{ width: 40, height: 40, display: "block" }} />
+        <Typography sx={{ fontWeight: 700, fontSize: 12, lineHeight: 1.2 }}>ITSM</Typography>
+        {onToggle && (
+          <IconButton size="small" aria-label="Expand navigation" onClick={onToggle}>
+            <ChevronRight fontSize="small" />
+          </IconButton>
+        )}
+      </Box>
+    );
+  }
+
+  return (
+    <Box sx={{ px: 2, pt: 2, pb: 1 }}>
+      <Box component="img" src={branding.logo} alt={branding.logoAlt} sx={{ width: "100%", height: "auto", display: "block" }} />
+      <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1, mt: 1 }}>
+        <Typography sx={{ fontWeight: 700, fontSize: 14, lineHeight: 1.2 }}>{branding.name}</Typography>
+        {onToggle && (
+          <IconButton size="small" aria-label="Collapse navigation" onClick={onToggle} sx={{ mr: -0.5 }}>
+            <ChevronLeft fontSize="small" />
+          </IconButton>
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+export function AppShell() {
+  const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  function toggleCollapsed() {
+    setCollapsed((current) => {
+      const next = !current;
+      try {
+        localStorage.setItem(collapsedStorageKey, next ? "1" : "0");
+      } catch {
+        // Private browsing can block storage; the toggle still applies for this visit.
+      }
+      return next;
+    });
+  }
+
+  const drawer = (narrow: boolean, onToggle?: () => void, onNavigate?: () => void) => (
+    <Box sx={{ height: "100%", bgcolor: shell.sidebar, color: shell.sidebarText, display: "flex", flexDirection: "column" }}>
+      <BrandHeader collapsed={narrow} onToggle={onToggle} />
+      <Divider sx={{ borderColor: shell.sidebarBorder }} />
+      <Box sx={{ flex: 1, overflow: "auto", py: 1 }}>
+        {narrow ? <CollapsedNav onNavigate={onNavigate} /> : (
+          <List disablePadding>
+            <NavItems onNavigate={onNavigate} />
+          </List>
+        )}
+      </Box>
+    </Box>
+  );
+
+  const navWidth = collapsed ? collapsedWidth : drawerWidth;
 
   return (
     <Box sx={{ display: "flex", minHeight: "100vh" }}>
       <Drawer variant="temporary" open={open} onClose={() => setOpen(false)} ModalProps={{ keepMounted: true }} sx={{ display: { md: "none" }, "& .MuiDrawer-paper": { width: drawerWidth } }}>
-        {drawer}
+        {drawer(false, undefined, () => setOpen(false))}
       </Drawer>
-      <Drawer variant="permanent" sx={{ display: { xs: "none", md: "block" }, width: drawerWidth, flexShrink: 0, "& .MuiDrawer-paper": { width: drawerWidth, boxSizing: "border-box", borderRight: 0 } }}>
-        {drawer}
+      <Drawer
+        variant="permanent"
+        sx={{
+          display: { xs: "none", md: "block" },
+          width: navWidth,
+          flexShrink: 0,
+          transition: "width 180ms ease",
+          "& .MuiDrawer-paper": {
+            width: navWidth,
+            boxSizing: "border-box",
+            overflowX: "hidden",
+            borderRight: "1px solid #e6ebf2",
+            bgcolor: shell.sidebar,
+            transition: "width 180ms ease",
+          },
+        }}
+      >
+        {drawer(collapsed, toggleCollapsed)}
       </Drawer>
       <Box sx={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column" }}>
         <AppBar position="sticky" color="inherit" elevation={0} sx={{ borderBottom: 1, borderColor: "divider" }}>

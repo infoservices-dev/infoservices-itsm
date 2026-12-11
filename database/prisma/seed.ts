@@ -49,31 +49,31 @@ if (databaseName !== "itsm" && databaseName !== "itsm_test") {
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
 const PASSWORD = "ChangeMe!Dev1";
 
-const USERS: Array<{ email: string; employeeId: string; firstName: string; lastName: string; roles: RoleName[] }> = [
-  { email: "admin@itsm.local", employeeId: "EMP1001", firstName: "Avery", lastName: "Admin", roles: [RoleName.ITSM_ADMINISTRATOR] },
-  { email: "change.manager@itsm.local", employeeId: "EMP1002", firstName: "Morgan", lastName: "Chen", roles: [RoleName.CHANGE_MANAGER] },
-  { email: "requester@itsm.local", employeeId: "EMP1003", firstName: "Riley", lastName: "Nguyen", roles: [RoleName.CHANGE_REQUESTER, RoleName.REQUESTER] },
-  { email: "owner@itsm.local", employeeId: "EMP1004", firstName: "Jordan", lastName: "Patel", roles: [RoleName.CHANGE_OWNER] },
-  { email: "tech.approver@itsm.local", employeeId: "EMP1005", firstName: "Sam", lastName: "Okoye", roles: [RoleName.TECHNICAL_APPROVER] },
-  { email: "biz.approver@itsm.local", employeeId: "EMP1006", firstName: "Casey", lastName: "Brooks", roles: [RoleName.BUSINESS_APPROVER] },
-  { email: "cab.member@itsm.local", employeeId: "EMP1007", firstName: "Quinn", lastName: "Adler", roles: [RoleName.CAB_MEMBER] },
-  { email: "implementer@itsm.local", employeeId: "EMP1008", firstName: "Alex", lastName: "Rivera", roles: [RoleName.IMPLEMENTATION_LEAD] },
-  { email: "auditor@itsm.local", employeeId: "EMP1009", firstName: "Taylor", lastName: "Singh", roles: [RoleName.CHANGE_AUDITOR] },
-  { email: "readonly@itsm.local", employeeId: "EMP1010", firstName: "Jamie", lastName: "Cole", roles: [RoleName.READ_ONLY] },
-  { email: "incident.manager@itsm.local", employeeId: "EMP1011", firstName: "Drew", lastName: "Walsh", roles: [RoleName.INCIDENT_MANAGER] },
-  { email: "agent@itsm.local", employeeId: "EMP1012", firstName: "Noah", lastName: "Kim", roles: [RoleName.SUPPORT_AGENT] },
-  { email: "manager@itsm.local", employeeId: "EMP1101", firstName: "Morgan", lastName: "Hale", roles: [RoleName.INCIDENT_MANAGER] },
-  { email: "agent.network@itsm.local", employeeId: "EMP1102", firstName: "Samir", lastName: "Patel", roles: [RoleName.SUPPORT_AGENT] },
-  { email: "agent.apps@itsm.local", employeeId: "EMP1103", firstName: "Priya", lastName: "Shah", roles: [RoleName.SUPPORT_AGENT] },
-  { email: "agent.desk@itsm.local", employeeId: "EMP1104", firstName: "Luis", lastName: "Ortega", roles: [RoleName.SUPPORT_AGENT] },
-  { email: "agent.infra@itsm.local", employeeId: "EMP1105", firstName: "Elena", lastName: "Rossi", roles: [RoleName.SUPPORT_AGENT] },
-  { email: "requester.finance@itsm.local", employeeId: "EMP1106", firstName: "Jordan", lastName: "Blake", roles: [RoleName.REQUESTER] },
-  { email: "requester.hr@itsm.local", employeeId: "EMP1107", firstName: "Casey", lastName: "Nguyen", roles: [RoleName.REQUESTER] },
-  { email: "requester.sales@itsm.local", employeeId: "EMP1108", firstName: "Avery", lastName: "Brooks", roles: [RoleName.REQUESTER] },
-  { email: "major.manager@itsm.local", employeeId: "EMP1201", firstName: "Harper", lastName: "Diaz", roles: [RoleName.MAJOR_INCIDENT_MANAGER] },
-  { email: "commander@itsm.local", employeeId: "EMP1202", firstName: "Rowan", lastName: "Ellis", roles: [RoleName.INCIDENT_COMMANDER] },
-  { email: "pir.reviewer@itsm.local", employeeId: "EMP1203", firstName: "Skyler", lastName: "Cho", roles: [RoleName.PIR_REVIEWER] },
-  { email: "comms.coord@itsm.local", employeeId: "EMP1204", firstName: "Parker", lastName: "Nash", roles: [RoleName.COMMUNICATIONS_COORDINATOR] },
+const USERS: Array<{ email: string; employeeId: string; firstName: string; lastName: string; roles: RoleName[]; isActive?: boolean }> = [
+  { email: "admin@itsm.local", employeeId: "100101", firstName: "Avery", lastName: "Admin", roles: [RoleName.ITSM_ADMINISTRATOR] },
+  { email: "morgan.chen@itsm.local", employeeId: "100106", firstName: "Morgan", lastName: "Chen", roles: [RoleName.CHANGE_MANAGER] },
+  { email: "riley.nguyen@itsm.local", employeeId: "100115", firstName: "Riley", lastName: "Nguyen", roles: [RoleName.CHANGE_REQUESTER, RoleName.REQUESTER] },
+  { email: "jordan.patel@itsm.local", employeeId: "100118", firstName: "Jordan", lastName: "Patel", roles: [RoleName.CHANGE_OWNER] },
+  { email: "sam.okoye@itsm.local", employeeId: "100116", firstName: "Sam", lastName: "Okoye", roles: [RoleName.TECHNICAL_APPROVER] },
+  { email: "casey.brooks@itsm.local", employeeId: "100105", firstName: "Casey", lastName: "Brooks", roles: [RoleName.BUSINESS_APPROVER] },
+  { email: "quinn.adler@itsm.local", employeeId: "100102", firstName: "Quinn", lastName: "Adler", roles: [RoleName.CAB_MEMBER] },
+  { email: "alex.rivera@itsm.local", employeeId: "100120", firstName: "Alex", lastName: "Rivera", roles: [RoleName.IMPLEMENTATION_LEAD] },
+  { email: "taylor.singh@itsm.local", employeeId: "100123", firstName: "Taylor", lastName: "Singh", roles: [RoleName.CHANGE_AUDITOR] },
+  { email: "jamie.cole@itsm.local", employeeId: "100108", firstName: "Jamie", lastName: "Cole", roles: [RoleName.READ_ONLY] },
+  { email: "drew.walsh@itsm.local", employeeId: "100124", firstName: "Drew", lastName: "Walsh", roles: [RoleName.INCIDENT_MANAGER] },
+  { email: "noah.kim@itsm.local", employeeId: "100112", firstName: "Noah", lastName: "Kim", roles: [RoleName.SUPPORT_AGENT] },
+  { email: "morgan.hale@itsm.local", employeeId: "100111", firstName: "Morgan", lastName: "Hale", roles: [RoleName.INCIDENT_MANAGER] },
+  { email: "samir.patel@itsm.local", employeeId: "100119", firstName: "Samir", lastName: "Patel", roles: [RoleName.SUPPORT_AGENT] },
+  { email: "priya.shah@itsm.local", employeeId: "100122", firstName: "Priya", lastName: "Shah", roles: [RoleName.SUPPORT_AGENT] },
+  { email: "luis.ortega@itsm.local", employeeId: "100117", firstName: "Luis", lastName: "Ortega", roles: [RoleName.SUPPORT_AGENT] },
+  { email: "elena.rossi@itsm.local", employeeId: "100121", firstName: "Elena", lastName: "Rossi", roles: [RoleName.SUPPORT_AGENT] },
+  { email: "jordan.blake@itsm.local", employeeId: "100103", firstName: "Jordan", lastName: "Blake", roles: [RoleName.REQUESTER] },
+  { email: "casey.nguyen@itsm.local", employeeId: "100114", firstName: "Casey", lastName: "Nguyen", roles: [RoleName.REQUESTER] },
+  { email: "avery.brooks@itsm.local", employeeId: "100104", firstName: "Avery", lastName: "Brooks", roles: [RoleName.REQUESTER] },
+  { email: "harper.diaz@itsm.local", employeeId: "100109", firstName: "Harper", lastName: "Diaz", roles: [RoleName.MAJOR_INCIDENT_MANAGER] },
+  { email: "rowan.ellis@itsm.local", employeeId: "100110", firstName: "Rowan", lastName: "Ellis", roles: [RoleName.INCIDENT_COMMANDER] },
+  { email: "skyler.cho@itsm.local", employeeId: "100107", firstName: "Skyler", lastName: "Cho", roles: [RoleName.PIR_REVIEWER], isActive: false },
+  { email: "parker.nash@itsm.local", employeeId: "100113", firstName: "Parker", lastName: "Nash", roles: [RoleName.COMMUNICATIONS_COORDINATOR] },
 ];
 
 function day(offset: number, hour = 10): Date {
@@ -97,19 +97,16 @@ async function main() {
 
   const userIds = new Map<string, string>();
   for (const account of USERS) {
-    const existing = await prisma.user.findUnique({ where: { email: account.email } });
-    let employeeId = account.employeeId;
-    if (!existing) {
-      const taken = await prisma.user.findUnique({ where: { employeeId } });
-      if (taken) employeeId = `C${account.employeeId}`;
-    }
+    const existing = await prisma.user.findFirst({
+      where: { OR: [{ email: account.email }, { firstName: account.firstName, lastName: account.lastName }] },
+    });
     const user = existing
       ? await prisma.user.update({
           where: { id: existing.id },
-          data: { passwordHash, isActive: true, firstName: account.firstName, lastName: account.lastName },
+          data: { email: account.email, employeeId: account.employeeId, passwordHash, isActive: account.isActive ?? true, firstName: account.firstName, lastName: account.lastName },
         })
       : await prisma.user.create({
-          data: { email: account.email, passwordHash, firstName: account.firstName, lastName: account.lastName, employeeId },
+          data: { email: account.email, employeeId: account.employeeId, passwordHash, isActive: account.isActive ?? true, firstName: account.firstName, lastName: account.lastName },
         });
     userIds.set(account.email, user.id);
   }
@@ -124,7 +121,7 @@ async function main() {
     if (!value) throw new Error(`Seed user ${email} was not loaded`);
     return value;
   };
-  for (const email of ["requester.finance@itsm.local", "requester.hr@itsm.local", "requester.sales@itsm.local", "manager@itsm.local", "agent.desk@itsm.local", "agent.network@itsm.local", "agent.apps@itsm.local", "agent.infra@itsm.local"]) {
+  for (const email of ["jordan.blake@itsm.local", "casey.nguyen@itsm.local", "avery.brooks@itsm.local", "morgan.hale@itsm.local", "luis.ortega@itsm.local", "samir.patel@itsm.local", "priya.shah@itsm.local", "elena.rossi@itsm.local"]) {
     if (!userIds.has(email)) {
       const existing = await prisma.user.findUnique({ where: { email } });
       if (existing) userIds.set(email, existing.id);
@@ -173,7 +170,7 @@ async function main() {
   await prisma.blackoutPeriod.deleteMany();
   await prisma.groupMember.deleteMany();
   await prisma.assignmentGroup.deleteMany();
-  const groupNames = ["Network", "Service Desk", "Application Support", "Infrastructure", "Database", "Security", "Change Advisory"];
+  const groupNames = ["Change Advisory", "Server", "Network", "Database", "Backup", "Infrastructure", "Security", "Assert & Admin", "Service Desk"];
   const groups = new Map<string, string>();
   for (const name of groupNames) {
     const group = await prisma.assignmentGroup.create({ data: { name, description: `${name} assignment group` } });
@@ -181,16 +178,16 @@ async function main() {
   }
   await prisma.groupMember.createMany({
     data: [
-      { groupId: groups.get("Change Advisory")!, userId: id("change.manager@itsm.local") },
-      { groupId: groups.get("Infrastructure")!, userId: id("implementer@itsm.local") },
-      { groupId: groups.get("Service Desk")!, userId: id("agent@itsm.local") },
-      { groupId: groups.get("Service Desk")!, userId: id("agent.desk@itsm.local") },
-      { groupId: groups.get("Network")!, userId: id("agent.network@itsm.local") },
-      { groupId: groups.get("Network")!, userId: id("agent.infra@itsm.local") },
-      { groupId: groups.get("Application Support")!, userId: id("agent.apps@itsm.local") },
-      { groupId: groups.get("Infrastructure")!, userId: id("agent.infra@itsm.local") },
-      { groupId: groups.get("Application Support")!, userId: id("owner@itsm.local") },
-      { groupId: groups.get("Security")!, userId: id("tech.approver@itsm.local") },
+      { groupId: groups.get("Change Advisory")!, userId: id("morgan.chen@itsm.local") },
+      { groupId: groups.get("Infrastructure")!, userId: id("alex.rivera@itsm.local") },
+      { groupId: groups.get("Service Desk")!, userId: id("noah.kim@itsm.local") },
+      { groupId: groups.get("Service Desk")!, userId: id("luis.ortega@itsm.local") },
+      { groupId: groups.get("Network")!, userId: id("samir.patel@itsm.local") },
+      { groupId: groups.get("Network")!, userId: id("elena.rossi@itsm.local") },
+      { groupId: groups.get("Server")!, userId: id("priya.shah@itsm.local") },
+      { groupId: groups.get("Infrastructure")!, userId: id("elena.rossi@itsm.local") },
+      { groupId: groups.get("Assert & Admin")!, userId: id("jordan.patel@itsm.local") },
+      { groupId: groups.get("Security")!, userId: id("sam.okoye@itsm.local") },
     ],
   });
 
@@ -453,7 +450,7 @@ async function main() {
     IncidentStatus.ASSIGNED, IncidentStatus.IN_PROGRESS, IncidentStatus.CLOSED, IncidentStatus.CANCELLED,
     IncidentStatus.RESOLVED, IncidentStatus.NEW, IncidentStatus.ASSIGNED, IncidentStatus.IN_PROGRESS,
   ];
-  const requesters = ["requester.finance@itsm.local", "requester.hr@itsm.local", "requester.sales@itsm.local"];
+  const requesters = ["jordan.blake@itsm.local", "casey.nguyen@itsm.local", "avery.brooks@itsm.local"];
   const incidents = [];
   for (let index = 0; index < incidentSummaries.length; index += 1) {
     const status = incidentStatuses[index];
@@ -461,7 +458,7 @@ async function main() {
     const urgency = index === 0 ? Urgency.HIGH : Urgency.MEDIUM;
     const unassigned = status === IncidentStatus.NEW;
     const callerEmail = requesters[index % requesters.length];
-    const assigneeEmail = unassigned ? null : "agent@itsm.local";
+    const assigneeEmail = unassigned ? null : "noah.kim@itsm.local";
     const resolved = status === IncidentStatus.RESOLVED || status === IncidentStatus.CLOSED;
     const incident = await prisma.incident.create({
       data: {
@@ -482,12 +479,12 @@ async function main() {
         assignedOn: assigneeEmail ? day(-((index % 12) + 1), 9) : null,
         resolutionCode: resolved ? "SOLVED_PERMANENTLY" : null,
         resolutionNotes: resolved ? "Service was restored and the reporter confirmed normal operation." : null,
-        resolvedById: resolved ? id("agent@itsm.local") : null,
+        resolvedById: resolved ? id("noah.kim@itsm.local") : null,
         resolvedOn: resolved ? day(-1, 16) : null,
         affectedLocation: "Headquarters",
         impactedUsers: 5 + index,
-        createdById: id("agent@itsm.local"),
-        updatedById: id("agent@itsm.local"),
+        createdById: id("noah.kim@itsm.local"),
+        updatedById: id("noah.kim@itsm.local"),
         createdAt: day(-((index % 20) + 1), 8),
       },
     });
@@ -497,7 +494,7 @@ async function main() {
           incidentId: incident.id,
           noteType: NoteType.WORK_NOTE,
           content: "Checked monitoring and recent changes. Internal investigation is underway.",
-          createdById: id("agent@itsm.local"),
+          createdById: id("noah.kim@itsm.local"),
         },
       });
       await prisma.incidentNote.create({
@@ -505,7 +502,7 @@ async function main() {
           incidentId: incident.id,
           noteType: NoteType.ADDITIONAL_COMMENT,
           content: "We are investigating and will update you when service is stable.",
-          createdById: id("agent@itsm.local"),
+          createdById: id("noah.kim@itsm.local"),
         },
       });
     }
@@ -516,7 +513,7 @@ async function main() {
         oldValue: null,
         newValue: IncidentStatus.NEW,
         actionType: HistoryActionType.CREATED,
-        changedById: id("agent@itsm.local"),
+        changedById: id("noah.kim@itsm.local"),
         changedAt: incident.createdAt,
       },
     });
@@ -573,11 +570,11 @@ async function main() {
         type: spec.type,
         categoryId: changeCat.id,
         subcategoryId: changeSub.id,
-        requestedById: id("requester@itsm.local"),
-        changeOwnerId: id("owner@itsm.local"),
-        implementationLeadId: id("implementer@itsm.local"),
+        requestedById: id("riley.nguyen@itsm.local"),
+        changeOwnerId: id("jordan.patel@itsm.local"),
+        implementationLeadId: id("alex.rivera@itsm.local"),
         assignmentGroupId: groups.get(spec.group),
-        assignedToId: id("implementer@itsm.local"),
+        assignedToId: id("alex.rivera@itsm.local"),
         businessServiceId: services.get(spec.service),
         configurationItemId: cis.get(spec.ci),
         relatedIncidentId: incidents[index % incidents.length].id,
@@ -602,21 +599,21 @@ async function main() {
         implementationSummary: outcome ? "Seeded implementation result." : null,
         rollbackExecuted: spec.state === ChangeState.FAILED,
         pirRequired: spec.type === ChangeType.EMERGENCY || spec.risk === RiskLevel.HIGH || spec.risk === RiskLevel.VERY_HIGH,
-        createdById: id("requester@itsm.local"),
-        updatedById: id("change.manager@itsm.local"),
+        createdById: id("riley.nguyen@itsm.local"),
+        updatedById: id("morgan.chen@itsm.local"),
       },
     });
     createdChanges.push(change);
-    await prisma.changeHistory.create({ data: { changeId: change.id, userId: id("requester@itsm.local"), action: "CREATE", newValue: change.number } });
+    await prisma.changeHistory.create({ data: { changeId: change.id, userId: id("riley.nguyen@itsm.local"), action: "CREATE", newValue: change.number } });
     if (index < 12) {
       const task = await prisma.changeTask.create({
-        data: { changeId: change.id, number: await nextNumber("CTASK"), description: "Prepare and validate the change", status: spec.state === ChangeState.CLOSED ? TaskStatus.COMPLETED : TaskStatus.PENDING, assigneeId: id("implementer@itsm.local"), assignmentGroupId: groups.get(spec.group) },
+        data: { changeId: change.id, number: await nextNumber("CTASK"), description: "Prepare and validate the change", status: spec.state === ChangeState.CLOSED ? TaskStatus.COMPLETED : TaskStatus.PENDING, assigneeId: id("alex.rivera@itsm.local"), assignmentGroupId: groups.get(spec.group) },
       });
       await prisma.changeTestCase.create({
-        data: { changeId: change.id, description: "Service health check", expectedResults: "Health endpoint returns 200", status: spec.state === ChangeState.CLOSED ? TestStatus.PASSED : TestStatus.NOT_EXECUTED, actualResults: spec.state === ChangeState.CLOSED ? "200 OK" : null, ownerId: id("implementer@itsm.local") },
+        data: { changeId: change.id, description: "Service health check", expectedResults: "Health endpoint returns 200", status: spec.state === ChangeState.CLOSED ? TestStatus.PASSED : TestStatus.NOT_EXECUTED, actualResults: spec.state === ChangeState.CLOSED ? "200 OK" : null, ownerId: id("alex.rivera@itsm.local") },
       });
-      await prisma.changeNote.create({ data: { changeId: change.id, noteType: NoteType.WORK_NOTE, content: "Internal coordination note.", authorId: id("change.manager@itsm.local") } });
-      await prisma.changeNote.create({ data: { changeId: change.id, noteType: NoteType.ADDITIONAL_COMMENT, content: "User-visible update.", authorId: id("requester@itsm.local") } });
+      await prisma.changeNote.create({ data: { changeId: change.id, noteType: NoteType.WORK_NOTE, content: "Internal coordination note.", authorId: id("morgan.chen@itsm.local") } });
+      await prisma.changeNote.create({ data: { changeId: change.id, noteType: NoteType.ADDITIONAL_COMMENT, content: "User-visible update.", authorId: id("riley.nguyen@itsm.local") } });
       void task;
     }
     if (!["DRAFT", "SUBMITTED", "ASSESSMENT", "CANCELLED"].includes(spec.state)) {
@@ -626,9 +623,9 @@ async function main() {
           approvalType: spec.type === ChangeType.EMERGENCY ? ApprovalType.EMERGENCY : ApprovalType.TECHNICAL,
           sequence: 1,
           requiredRole: RoleName.TECHNICAL_APPROVER,
-          approverId: id("tech.approver@itsm.local"),
+          approverId: id("sam.okoye@itsm.local"),
           status: spec.state === ChangeState.PENDING_APPROVAL ? "PENDING" : spec.state === ChangeState.REJECTED ? "REJECTED" : "APPROVED",
-          decidedById: spec.state === ChangeState.PENDING_APPROVAL ? null : id("tech.approver@itsm.local"),
+          decidedById: spec.state === ChangeState.PENDING_APPROVAL ? null : id("sam.okoye@itsm.local"),
           decidedAt: spec.state === ChangeState.PENDING_APPROVAL ? null : new Date(),
           comments: spec.state === ChangeState.REJECTED ? "Risk is not acceptable." : "Approved in seed.",
         },
@@ -638,7 +635,7 @@ async function main() {
       const pir = await prisma.changePir.create({
         data: {
           changeId: change.id,
-          conductedById: id("change.manager@itsm.local"),
+          conductedById: id("morgan.chen@itsm.local"),
           conductedAt: new Date(),
           expectedVsActual: "Completed within the window.",
           successCriteriaMet: true,
@@ -647,7 +644,7 @@ async function main() {
         },
       });
       if (spec.state === ChangeState.CLOSED) {
-        await prisma.pirAction.create({ data: { pirId: pir.id, description: "Update the standard patch template", ownerId: id("owner@itsm.local"), dueAt: day(14) } });
+        await prisma.pirAction.create({ data: { pirId: pir.id, description: "Update the standard patch template", ownerId: id("jordan.patel@itsm.local"), dueAt: day(14) } });
       }
     }
   }
@@ -672,14 +669,14 @@ async function main() {
       title: "Weekly CAB",
       startsAt: day(1, 15),
       endsAt: day(1, 16),
-      createdById: id("change.manager@itsm.local"),
-      members: { create: [{ userId: id("cab.member@itsm.local") }, { userId: id("change.manager@itsm.local") }] },
+      createdById: id("morgan.chen@itsm.local"),
+      members: { create: [{ userId: id("quinn.adler@itsm.local") }, { userId: id("morgan.chen@itsm.local") }] },
       agenda: { create: createdChanges.filter((change) => change.state === ChangeState.PENDING_APPROVAL).slice(0, 3).map((change) => ({ changeId: change.id, summary: change.shortDescription })) },
     },
   });
   const agenda = await prisma.cabAgendaItem.findFirst({ where: { meetingId: meeting.id } });
   if (agenda) {
-    await prisma.cabDecision.create({ data: { meetingId: meeting.id, changeId: agenda.changeId, decision: CabDecisionType.MORE_INFO, comments: "Need a clearer rollback owner.", userId: id("cab.member@itsm.local") } });
+    await prisma.cabDecision.create({ data: { meetingId: meeting.id, changeId: agenda.changeId, decision: CabDecisionType.MORE_INFO, comments: "Need a clearer rollback owner.", userId: id("quinn.adler@itsm.local") } });
   }
   await prisma.cabMeeting.create({
     data: {
@@ -687,8 +684,8 @@ async function main() {
       title: "Emergency CAB",
       startsAt: day(0, 18),
       endsAt: day(0, 19),
-      createdById: id("change.manager@itsm.local"),
-      members: { create: [{ userId: id("cab.member@itsm.local") }] },
+      createdById: id("morgan.chen@itsm.local"),
+      members: { create: [{ userId: id("quinn.adler@itsm.local") }] },
     },
   });
 

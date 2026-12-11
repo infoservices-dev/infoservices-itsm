@@ -11,7 +11,8 @@ test("creates, filters, and comments on an incident", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Incident Management" })).toBeVisible();
   await expect(page.getByRole("link", { name: "INC0001001" })).toBeVisible();
 
-  await page.getByLabel("Filter ticketNumber").fill("INC0001001");
+  await page.getByLabel("Search incidents").fill("INC0001001");
+  await page.getByRole("button", { name: "Apply filters" }).click();
   await expect(page.getByRole("link", { name: "INC0001001" })).toBeVisible();
   await page.getByRole("link", { name: "INC0001001" }).click();
   await expect(page.getByText("Payroll VPN tunnel drops for the finance floor")).toBeVisible();

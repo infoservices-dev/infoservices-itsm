@@ -33,28 +33,28 @@ Development accounts use the password `ChangeMe!Dev1`. These accounts are for lo
 | Email | Role |
 | --- | --- |
 | admin@itsm.local | ITSM Administrator |
-| manager@itsm.local | Incident Manager |
-| agent@itsm.local | Support Agent, Service Desk |
-| agent.network@itsm.local | Support Agent, Network |
-| agent.apps@itsm.local | Support Agent, Application Support |
-| agent.desk@itsm.local | Support Agent, Service Desk |
-| agent.infra@itsm.local | Support Agent, Network and Infrastructure |
-| requester.finance@itsm.local | Requester |
-| requester.hr@itsm.local | Requester |
-| requester.sales@itsm.local | Requester |
-| readonly@itsm.local | Read only |
-| change.manager@itsm.local | Change Manager |
-| requester@itsm.local | Change Requester |
-| owner@itsm.local | Change Owner |
-| tech.approver@itsm.local | Technical Approver |
-| biz.approver@itsm.local | Business Approver |
-| cab.member@itsm.local | CAB Member |
-| implementer@itsm.local | Implementation Lead |
-| auditor@itsm.local | Change Auditor |
-| major.manager@itsm.local | Major Incident Manager |
-| commander@itsm.local | Incident Commander |
-| pir.reviewer@itsm.local | PIR Reviewer |
-| comms.coord@itsm.local | Communications Coordinator |
+| morgan.hale@itsm.local | Incident Manager |
+| noah.kim@itsm.local | Support Agent, Service Desk |
+| samir.patel@itsm.local | Support Agent, Network |
+| priya.shah@itsm.local | Support Agent, Application Support |
+| luis.ortega@itsm.local | Support Agent, Service Desk |
+| elena.rossi@itsm.local | Support Agent, Network and Infrastructure |
+| jordan.blake@itsm.local | Requester |
+| casey.nguyen@itsm.local | Requester |
+| avery.brooks@itsm.local | Requester |
+| jamie.cole@itsm.local | Read only |
+| morgan.chen@itsm.local | Change Manager |
+| riley.nguyen@itsm.local | Change Requester |
+| jordan.patel@itsm.local | Change Owner |
+| sam.okoye@itsm.local | Technical Approver |
+| casey.brooks@itsm.local | Business Approver |
+| quinn.adler@itsm.local | CAB Member |
+| alex.rivera@itsm.local | Implementation Lead |
+| taylor.singh@itsm.local | Change Auditor |
+| harper.diaz@itsm.local | Major Incident Manager |
+| rowan.ellis@itsm.local | Incident Commander |
+| skyler.cho@itsm.local | PIR Reviewer |
+| parker.nash@itsm.local | Communications Coordinator |
 
 The seed resets every local user's password to `ChangeMe!Dev1`. It refuses to run when `NODE_ENV=production` or when the database name is not `itsm` or `itsm_test`.
 

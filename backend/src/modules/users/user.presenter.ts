@@ -20,6 +20,7 @@ export function presentUser(user: UserRecord) {
     email: user.email,
     isActive: user.isActive,
     roles: user.roles?.map((entry) => entry.role.name) ?? [],
+    accessRole: user.roles?.some((entry) => entry.role.name === RoleName.ITSM_ADMINISTRATOR) ? "Admin" : "User",
   };
 }
 

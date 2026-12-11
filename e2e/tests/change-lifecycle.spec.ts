@@ -12,14 +12,15 @@ test("logs in, filters changes, creates one, and submits it", async ({ page }) =
   await expect(page.getByText("Plan, assess, approve, schedule and manage IT changes")).toBeVisible();
   await expect(page.getByRole("link", { name: "CHG0001001" })).toBeVisible();
 
-  const listResponse = page.waitForResponse((response) => response.url().includes("/api/v1/changes") && response.url().includes("type=EMERGENCY") && response.request().method() === "GET");
-  await page.getByLabel("Filter type").click();
+  await page.getByLabel("Type").click();
   await page.getByRole("option", { name: "Emergency" }).click();
+  const listResponse = page.waitForResponse((response) => response.url().includes("/api/v1/changes") && response.url().includes("type=EMERGENCY") && response.request().method() === "GET");
+  await page.getByRole("button", { name: "Apply filters" }).click();
   const filtered = await listResponse;
   expect(filtered.ok()).toBe(true);
   await expect(page.getByRole("link", { name: /^CHG/ }).first()).toBeVisible();
 
-  await page.getByRole("button", { name: "Clear all" }).click();
+  await page.getByRole("button", { name: "Clear" }).click();
   await page.getByRole("link", { name: "CHG0001001" }).click();
   await expect(page.getByRole("heading", { name: "CHG0001001" })).toBeVisible();
 

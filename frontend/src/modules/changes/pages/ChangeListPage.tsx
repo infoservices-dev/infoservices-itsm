@@ -1,13 +1,20 @@
-import { Alert, Box, Button, LinearProgress, MenuItem, Paper, TablePagination, TextField, Typography } from "@mui/material";
+import AutorenewIcon from "@mui/icons-material/Autorenew";
+import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
+import ChangeCircleOutlinedIcon from "@mui/icons-material/ChangeCircleOutlined";
+import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import ErrorOutlinedIcon from "@mui/icons-material/ErrorOutlined";
+import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
+import PendingOutlinedIcon from "@mui/icons-material/PendingOutlined";
+import { Alert, Box, Button, LinearProgress, Paper, TablePagination, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { flexRender, getCoreRowModel, useReactTable, type ColumnDef } from "@tanstack/react-table";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
 import { MetricCard, metricTones, type MetricTone } from "../../../shared/components/MetricCard";
-import { UserLookup } from "../../../shared/components/UserLookup";
 import { api, errorMessage } from "../../../shared/services/api";
-import { changeStates, pretty } from "../options";
 import { formatDateTime } from "../../../shared/utilities/format";
+import { ChangeFilters, changeFilterKeys } from "../components/ChangeFilters";
 
 interface Person { id: string; name: string }
 interface ChangeRow {
@@ -72,10 +79,28 @@ const titles: Record<string, string> = {
   closed: "Closed Changes",
 };
 
+function readDraft(params: URLSearchParams): Record<string, string> {
+  const values: Record<string, string> = {};
+  for (const key of changeFilterKeys) {
+    if (key === "plannedStart" || key === "plannedEnd") continue;
+    const value = params.get(key);
+    if (value) values[key] = value;
+  }
+  const plannedStart = params.get("plannedStartFrom");
+  const plannedEnd = params.get("plannedEndFrom");
+  if (plannedStart) values.plannedStart = plannedStart.slice(0, 10);
+  if (plannedEnd) values.plannedEnd = plannedEnd.slice(0, 10);
+  return values;
+}
+
 export function ChangeListPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const view = params.get("view") ?? "all";
+  const [draft, setDraft] = useState<Record<string, string>>(() => readDraft(params));
+  useEffect(() => {
+    setDraft(readDraft(params));
+  }, [params]);
   const queryParams = Object.fromEntries(params.entries());
   const list = useQuery({
     queryKey: ["changes", queryParams],
@@ -99,6 +124,44 @@ export function ChangeListPage() {
     if (value) next.set(key, value);
     else next.delete(key);
     if (key !== "page") next.set("page", "1");
+    setParams(next);
+  }
+
+  function applyFilters() {
+    const next = new URLSearchParams();
+    if (view !== "all") next.set("view", view);
+    const pageSize = params.get("pageSize");
+    if (pageSize) next.set("pageSize", pageSize);
+    const sortBy = params.get("sortBy");
+    const sortOrder = params.get("sortOrder");
+    if (sortBy) next.set("sortBy", sortBy);
+    if (sortOrder) next.set("sortOrder", sortOrder);
+    next.set("page", "1");
+    for (const key of changeFilterKeys) {
+      if (key === "plannedStart" || key === "plannedEnd") continue;
+      const value = draft[key]?.trim();
+      if (value) next.set(key, value);
+    }
+    const plannedStart = draft.plannedStart?.trim();
+    const plannedEnd = draft.plannedEnd?.trim();
+    if (plannedStart) {
+      next.set("plannedStartFrom", plannedStart);
+      next.set("plannedStartTo", plannedStart);
+    }
+    if (plannedEnd) {
+      next.set("plannedEndFrom", plannedEnd);
+      next.set("plannedEndTo", plannedEnd);
+    }
+    setParams(next);
+  }
+
+  function clearFilters() {
+    setDraft({});
+    const next = new URLSearchParams();
+    if (view !== "all") next.set("view", view);
+    const pageSize = params.get("pageSize");
+    if (pageSize) next.set("pageSize", pageSize);
+    next.set("page", "1");
     setParams(next);
   }
 
@@ -176,35 +239,40 @@ export function ChangeListPage() {
         </Box>
       </Box>
       {cards && (
-        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 2, pb: 1.5 }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" }, gap: 2 }}>
           {([
-            ["Total", cards.total, "", metricTones.indigo],
-            ["Draft", cards.draft, "DRAFT", metricTones.slate],
-            ["Pending Approval", cards.pendingApproval, "PENDING_APPROVAL", metricTones.amber],
-            ["Approved", cards.approved, "APPROVED", metricTones.teal],
-            ["Scheduled", cards.scheduled, "SCHEDULED", metricTones.violet],
-            ["In Progress", cards.implementing, "IMPLEMENTING", metricTones.cyan],
-            ["Failed", cards.failed, "FAILED", metricTones.rose],
-            ["Closed", cards.closed, "CLOSED", metricTones.green],
-          ] as Array<[string, number, string, MetricTone]>).map(([label, value, state, tone]) => (
+            ["Total", cards.total, "", metricTones.indigo, <ChangeCircleOutlinedIcon fontSize="small" />],
+            ["Draft", cards.draft, "DRAFT", metricTones.slate, <EditOutlinedIcon fontSize="small" />],
+            ["Pending Approval", cards.pendingApproval, "PENDING_APPROVAL", metricTones.amber, <PendingOutlinedIcon fontSize="small" />],
+            ["Approved", cards.approved, "APPROVED", metricTones.teal, <CheckCircleOutlinedIcon fontSize="small" />],
+            ["Scheduled", cards.scheduled, "SCHEDULED", metricTones.violet, <CalendarMonthOutlinedIcon fontSize="small" />],
+            ["In Progress", cards.implementing, "IMPLEMENTING", metricTones.cyan, <AutorenewIcon fontSize="small" />],
+            ["Failed", cards.failed, "FAILED", metricTones.rose, <ErrorOutlinedIcon fontSize="small" />],
+            ["Closed", cards.closed, "CLOSED", metricTones.green, <LockOutlinedIcon fontSize="small" />],
+          ] as Array<[string, number, string, MetricTone, ReactNode]>).map(([label, value, state, tone, icon]) => (
             <MetricCard
               key={label}
               label={label}
               value={value}
               tone={tone}
+              icon={icon}
               selected={(params.get("state") ?? "") === state}
               onClick={() => setFilter("state", (params.get("state") ?? "") === state ? "" : state)}
             />
           ))}
         </Box>
       )}
-      <Paper sx={{ overflow: "auto" }}>
+      <ChangeFilters
+        draft={draft}
+        categories={categories.data ?? []}
+        groups={groups.data ?? []}
+        onChange={(key, value) => setDraft((current) => ({ ...current, [key]: value }))}
+        onApply={applyFilters}
+        onClear={clearFilters}
+      />
+      <Paper sx={{ overflow: "auto", bgcolor: "#fff", backgroundImage: "none", border: "1px solid #e6ebf2", boxShadow: "0 1px 2px rgba(15, 23, 42, 0.04)" }}>
         {list.isFetching && <LinearProgress />}
         {list.isError && <Alert severity="error">{errorMessage(list.error)}</Alert>}
-        <Box sx={{ p: 1, display: "flex", gap: 1 }}>
-          <TextField size="small" label="Search" value={params.get("search") ?? ""} onChange={(event) => setFilter("search", event.target.value)} />
-          <Button onClick={() => setParams(view === "all" ? {} : { view })}>Clear all</Button>
-        </Box>
         <Box component="table" sx={{ width: "100%", borderCollapse: "collapse", fontSize: 13, "& th, & td": { borderBottom: "1px solid", borderColor: "divider", p: 0.75, textAlign: "left", whiteSpace: "nowrap" } }}>
           <thead>
             {table.getHeaderGroups().map((group) => (
@@ -224,41 +292,6 @@ export function ChangeListPage() {
                 })}
               </tr>
             ))}
-            <tr>
-              <FilterCell><TextField size="small" value={params.get("number") ?? ""} onChange={(event) => setFilter("number", event.target.value)} slotProps={{ htmlInput: { "aria-label": "Filter number" } }} /></FilterCell>
-              <FilterCell><TextField size="small" value={params.get("shortDescription") ?? ""} onChange={(event) => setFilter("shortDescription", event.target.value)} slotProps={{ htmlInput: { "aria-label": "Filter short description" } }} /></FilterCell>
-              <FilterCell><SelectFilter label="Filter type" value={params.get("type") ?? ""} onChange={(value) => setFilter("type", value)} options={["STANDARD", "NORMAL", "EMERGENCY"]} /></FilterCell>
-              <FilterCell><SelectFilter value={params.get("categoryId") ?? ""} onChange={(value) => setFilter("categoryId", value)} options={(categories.data ?? []).map((item) => item.id)} labels={Object.fromEntries((categories.data ?? []).map((item) => [item.id, item.name]))} /></FilterCell>
-              <FilterCell><SelectFilter value={params.get("riskLevel") ?? ""} onChange={(value) => setFilter("riskLevel", value)} options={["VERY_HIGH", "HIGH", "MEDIUM", "LOW", "VERY_LOW"]} /></FilterCell>
-              <FilterCell><SelectFilter value={params.get("impact") ?? ""} onChange={(value) => setFilter("impact", value)} options={["VERY_HIGH", "HIGH", "MEDIUM", "LOW", "VERY_LOW"]} /></FilterCell>
-              <FilterCell><SelectFilter value={params.get("priority") ?? ""} onChange={(value) => setFilter("priority", value)} options={["CRITICAL", "HIGH", "MODERATE", "LOW", "PLANNING"]} /></FilterCell>
-              <FilterCell><UserLookup label="Requested by" value={params.get("requestedById") ?? ""} onChange={(value) => setFilter("requestedById", value)} /></FilterCell>
-              <FilterCell><UserLookup label="Assigned to" value={params.get("assignedToId") ?? ""} onChange={(value) => setFilter("assignedToId", value)} /></FilterCell>
-              <FilterCell><SelectFilter value={params.get("assignmentGroupId") ?? ""} onChange={(value) => setFilter("assignmentGroupId", value)} options={(groups.data ?? []).map((item) => item.id)} labels={Object.fromEntries((groups.data ?? []).map((item) => [item.id, item.name]))} /></FilterCell>
-              <FilterCell><SelectFilter value={params.get("approvalStatus") ?? ""} onChange={(value) => setFilter("approvalStatus", value)} options={["NOT_REQUESTED", "PENDING", "APPROVED", "REJECTED"]} /></FilterCell>
-              <FilterCell>
-                <TextField
-                  select
-                  size="small"
-                  value={(params.get("state") ?? "").split(",").filter(Boolean)}
-                  onChange={(event) => {
-                    const next = event.target.value;
-                    setFilter("state", Array.isArray(next) ? next.join(",") : String(next));
-                  }}
-                  sx={{ minWidth: 140 }}
-                  slotProps={{ select: { multiple: true, displayEmpty: true, "aria-label": "Filter state" } }}
-                >
-                  {changeStates.map((state) => <MenuItem key={state} value={state}>{pretty(state)}</MenuItem>)}
-                </TextField>
-              </FilterCell>
-              <FilterCell><DateRange prefix="plannedStart" from={params.get("plannedStartFrom") ?? ""} to={params.get("plannedStartTo") ?? ""} onChange={setFilter} /></FilterCell>
-              <FilterCell><DateRange prefix="plannedEnd" from={params.get("plannedEndFrom") ?? ""} to={params.get("plannedEndTo") ?? ""} onChange={setFilter} /></FilterCell>
-              <FilterCell><UserLookup label="Created by" value={params.get("createdById") ?? ""} onChange={(value) => setFilter("createdById", value)} /></FilterCell>
-              <FilterCell><DateRange prefix="created" from={params.get("createdFrom") ?? ""} to={params.get("createdTo") ?? ""} onChange={setFilter} /></FilterCell>
-              <FilterCell><UserLookup label="Updated by" value={params.get("updatedById") ?? ""} onChange={(value) => setFilter("updatedById", value)} /></FilterCell>
-              <FilterCell><DateRange prefix="updated" from={params.get("updatedFrom") ?? ""} to={params.get("updatedTo") ?? ""} onChange={setFilter} /></FilterCell>
-              <th />
-            </tr>
           </thead>
           <tbody>
             {table.getRowModel().rows.map((row) => (
@@ -291,19 +324,6 @@ export function ChangeListPage() {
   );
 }
 
-function FilterCell({ children }: { children: ReactNode }) {
-  return <th>{children}</th>;
-}
-
-function DateRange({ prefix, from, to, onChange }: { prefix: string; from: string; to: string; onChange: (key: string, value: string) => void }) {
-  return (
-    <Box sx={{ display: "grid", gap: 0.5 }}>
-      <TextField size="small" type="date" value={from.slice(0, 10)} onChange={(event) => onChange(`${prefix}From`, event.target.value)} slotProps={{ htmlInput: { "aria-label": `Filter ${prefix} from` } }} />
-      <TextField size="small" type="date" value={to.slice(0, 10)} onChange={(event) => onChange(`${prefix}To`, event.target.value)} slotProps={{ htmlInput: { "aria-label": `Filter ${prefix} to` } }} />
-    </Box>
-  );
-}
-
 function MiniTable({ title, rows, onOpen }: { title: string; rows: ChangeRow[]; onOpen: (id: string) => void }) {
   return (
     <Paper sx={{ p: 1.5 }}>
@@ -320,12 +340,4 @@ function MiniTable({ title, rows, onOpen }: { title: string; rows: ChangeRow[]; 
   );
 }
 
-function SelectFilter({ value, onChange, options, labels, label }: { value: string; onChange: (value: string) => void; options: string[]; labels?: Record<string, string>; label?: string }) {
-  return (
-    <TextField select size="small" value={value} onChange={(event) => onChange(event.target.value)} sx={{ minWidth: 110 }} slotProps={{ select: { "aria-label": label } }}>
-      <MenuItem value="">All</MenuItem>
-      {options.map((option) => <MenuItem key={option} value={option}>{labels?.[option] ?? pretty(option)}</MenuItem>)}
-    </TextField>
-  );
-}
 

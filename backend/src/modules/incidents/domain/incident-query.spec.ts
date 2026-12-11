@@ -4,8 +4,8 @@ import { buildIncidentOrder, buildIncidentWhere } from "./incident-query";
 
 const manager: AuthenticatedUser = {
   id: "manager-1",
-  email: "manager@itsm.local",
-  employeeId: "E2",
+  email: "morgan.hale@itsm.local",
+  employeeId: "100111",
   firstName: "Morgan",
   lastName: "Hale",
   roles: [RoleName.INCIDENT_MANAGER],

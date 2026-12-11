@@ -1,5 +1,5 @@
 import { CircularProgress, Box } from "@mui/material";
-import { Navigate, createBrowserRouter } from "react-router-dom";
+import { Navigate, Outlet, createBrowserRouter } from "react-router-dom";
 import { AppShell } from "../layouts/AppShell";
 import { useAuth } from "../modules/auth/AuthContext";
 import { LoginPage } from "../modules/auth/LoginPage";
@@ -29,6 +29,12 @@ function Protected() {
   return <AppShell />;
 }
 
+function AdminOnly() {
+  const { user } = useAuth();
+  if (!user?.roles.includes("ITSM_ADMINISTRATOR")) return <Navigate to="/incidents/dashboard" replace />;
+  return <Outlet />;
+}
+
 export const router = createBrowserRouter([
   { path: "/login", element: <LoginPage /> },
   {
@@ -56,11 +62,17 @@ export const router = createBrowserRouter([
       { path: "changes/policies", element: <ChangePoliciesPage /> },
       { path: "changes/:id", element: <ChangeDetailPage /> },
       { path: "changes/:id/edit", element: <ChangeFormPage /> },
-      { path: "admin/users", element: <UsersAdminPage /> },
-      { path: "admin/groups", element: <GroupsAdminPage /> },
-      { path: "admin/categories", element: <CategoriesAdminPage /> },
-      { path: "admin/configuration-items", element: <ConfigurationItemsPage /> },
-      { path: "admin/settings", element: <SettingsPage /> },
+      {
+        path: "admin",
+        element: <AdminOnly />,
+        children: [
+          { path: "users", element: <UsersAdminPage /> },
+          { path: "groups", element: <GroupsAdminPage /> },
+          { path: "categories", element: <CategoriesAdminPage /> },
+          { path: "configuration-items", element: <ConfigurationItemsPage /> },
+          { path: "settings", element: <SettingsPage /> },
+        ],
+      },
     ],
   },
 ]);

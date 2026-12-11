@@ -18,8 +18,8 @@ describe("incident API", () => {
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.init();
     admin = await login("admin@itsm.local");
-    requester = await login("requester.finance@itsm.local");
-    readonlyToken = await login("readonly@itsm.local");
+    requester = await login("jordan.blake@itsm.local");
+    readonlyToken = await login("jamie.cole@itsm.local");
   });
 
   afterAll(async () => {
@@ -101,7 +101,7 @@ describe("incident API", () => {
     const groups = await request(app.getHttpServer()).get("/api/v1/assignment-groups").set(auth(admin));
     const network = groups.body.data.find((group: { name: string }) => group.name === "Service Desk");
     const users = await request(app.getHttpServer()).get("/api/v1/users").query({ search: "Jordan", pageSize: 5 }).set(auth(admin));
-    const jordan = users.body.data.find((user: { email: string }) => user.email === "requester.finance@itsm.local");
+    const jordan = users.body.data.find((user: { email: string }) => user.email === "jordan.blake@itsm.local");
     const invalid = await request(app.getHttpServer()).post(`/api/v1/incidents/${created.body.data.id}/assign`).set(auth(admin)).send({
       version: created.body.data.version,
       assignmentGroupId: network.id,
@@ -156,7 +156,7 @@ describe("incident API", () => {
 
   it("hides work notes from requesters and enforces record scope", async () => {
     const users = await request(app.getHttpServer()).get("/api/v1/users").query({ search: "Jordan", pageSize: 5 }).set(auth(admin));
-    const jordan = users.body.data.find((user: { email: string }) => user.email === "requester.finance@itsm.local");
+    const jordan = users.body.data.find((user: { email: string }) => user.email === "jordan.blake@itsm.local");
     const created = await request(app.getHttpServer()).post("/api/v1/incidents").set(auth(admin)).send({
       shortDescription: "Requester visibility incident",
       description: "Jordan can see the comment but not the internal work note.",

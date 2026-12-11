@@ -20,7 +20,7 @@ describe("major incident API", () => {
     await app.init();
     prisma = app.get(PrismaService);
     admin = await login("admin@itsm.local");
-    readonlyToken = await login("readonly@itsm.local");
+    readonlyToken = await login("jamie.cole@itsm.local");
   });
 
   afterAll(async () => {
@@ -120,7 +120,7 @@ describe("major incident API", () => {
     expect(major).toBeTruthy();
     const denied = await request(app.getHttpServer()).post(`/api/v1/major-incidents/${major!.id}/acknowledge`).set(auth(readonlyToken)).send({ version: major!.version });
     expect(denied.status).toBe(403);
-    const commander = await prisma.user.findUnique({ where: { email: "commander@itsm.local" } });
+    const commander = await prisma.user.findUnique({ where: { email: "rowan.ellis@itsm.local" } });
     let version = major!.version;
     const assigned = await request(app.getHttpServer()).post(`/api/v1/major-incidents/${major!.id}/assign-commander`).set(auth(admin)).send({ version, incidentCommanderId: commander!.id });
     expect(assigned.status).toBe(201);
