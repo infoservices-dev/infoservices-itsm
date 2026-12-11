@@ -94,15 +94,16 @@ export class ChangesService {
     return { csv: [header.join(","), ...lines].join("\n"), truncated };
   }
 
-  async summary() {
+  async summary(user?: AuthenticatedUser) {
     const states = Object.values(ChangeState);
     const counts = await Promise.all(states.map((state) => this.prisma.changeRequest.count({ where: { state } })));
     const byState = states.map((state, index) => ({ state, count: counts[index] }));
     const card = (state: ChangeState) => byState.find((row) => row.state === state)?.count ?? 0;
-    const [byType, byRisk, byGroup, recent, upcoming, outcomes] = await Promise.all([
+    const [byType, byRisk, byGroup, byPriority, recent, upcoming, outcomes, mine, emergency, pendingApprovals] = await Promise.all([
       this.prisma.changeRequest.groupBy({ by: ["type"], _count: { _all: true } }),
       this.prisma.changeRequest.groupBy({ by: ["riskLevel"], _count: { _all: true } }),
       this.prisma.changeRequest.groupBy({ by: ["assignmentGroupId"], _count: { _all: true } }),
+      this.prisma.changeRequest.groupBy({ by: ["priority"], _count: { _all: true } }),
       this.prisma.changeRequest.findMany({ orderBy: { createdAt: "desc" }, take: 8, include: listInclude }),
       this.prisma.changeRequest.findMany({
         where: { state: { in: [ChangeState.SCHEDULED, ChangeState.APPROVED] }, plannedStart: { gte: new Date() } },
@@ -111,6 +112,15 @@ export class ChangesService {
         include: listInclude,
       }),
       this.prisma.changeRequest.groupBy({ by: ["implementationOutcome"], _count: { _all: true } }),
+      user
+        ? this.prisma.changeRequest.count({
+          where: { OR: [{ requestedById: user.id }, { assignedToId: user.id }, { changeOwnerId: user.id }, { implementationLeadId: user.id }] },
+        })
+        : Promise.resolve(0),
+      this.prisma.changeRequest.count({ where: { type: ChangeType.EMERGENCY } }),
+      user
+        ? this.prisma.changeRequest.count({ where: buildWhere({ view: "pending_approvals" } as ChangeQueryDto, user) })
+        : Promise.resolve(0),
     ]);
     const groups = await this.prisma.assignmentGroup.findMany({ select: { id: true, name: true } });
     const months = await this.prisma.$queryRaw<Array<{ month: Date; count: bigint }>>`
@@ -131,9 +141,13 @@ export class ChangesService {
           implementing: card(ChangeState.IMPLEMENTING),
           failed: card(ChangeState.FAILED),
           closed: card(ChangeState.CLOSED),
+          mine,
+          emergency,
+          pendingApprovals,
         },
         byStatus: byState,
         byType: byType.map((row) => ({ type: row.type, count: row._count._all })),
+        byPriority: byPriority.map((row) => ({ priority: row.priority, count: row._count._all })),
         byRisk: byRisk.map((row) => ({ risk: row.riskLevel, count: row._count._all })),
         byAssignmentGroup: byGroup.map((row) => ({
           groupId: row.assignmentGroupId,

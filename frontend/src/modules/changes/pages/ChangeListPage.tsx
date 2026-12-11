@@ -1,9 +1,13 @@
-import AutorenewIcon from "@mui/icons-material/Autorenew";
+import HowToRegOutlinedIcon from "@mui/icons-material/HowToRegOutlined";
+import PersonOutlinedIcon from "@mui/icons-material/PersonOutlined";
+import PieChartOutlinedIcon from "@mui/icons-material/PieChartOutlined";
+import WarningAmberOutlinedIcon from "@mui/icons-material/WarningAmberOutlined";
 import CalendarMonthOutlinedIcon from "@mui/icons-material/CalendarMonthOutlined";
 import ChangeCircleOutlinedIcon from "@mui/icons-material/ChangeCircleOutlined";
 import CheckCircleOutlinedIcon from "@mui/icons-material/CheckCircleOutlined";
 import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
 import ErrorOutlinedIcon from "@mui/icons-material/ErrorOutlined";
+import AutorenewIcon from "@mui/icons-material/Autorenew";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import PendingOutlinedIcon from "@mui/icons-material/PendingOutlined";
 import { Alert, Box, Button, LinearProgress, Paper, TablePagination, Typography } from "@mui/material";
@@ -14,6 +18,7 @@ import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-d
 import { MetricCard, metricTones, type MetricTone } from "../../../shared/components/MetricCard";
 import { api, errorMessage } from "../../../shared/services/api";
 import { formatDateTime } from "../../../shared/utilities/format";
+import { ChangeDashboardDialog } from "../components/ChangeDashboardDialog";
 import { ChangeFilters, changeFilterKeys } from "../components/ChangeFilters";
 
 interface Person { id: string; name: string }
@@ -43,6 +48,7 @@ interface Summary {
   cards: Record<string, number>;
   byStatus: Array<{ state: string; count: number }>;
   byType: Array<{ type: string; count: number }>;
+  byPriority: Array<{ priority: string | null; count: number }>;
   byRisk: Array<{ risk: string | null; count: number }>;
   byAssignmentGroup: Array<{ groupName: string; count: number }>;
   byMonth: Array<{ month: string; count: number }>;
@@ -98,6 +104,7 @@ export function ChangeListPage() {
   const navigate = useNavigate();
   const view = params.get("view") ?? "all";
   const [draft, setDraft] = useState<Record<string, string>>(() => readDraft(params));
+  const [dashboardOpen, setDashboardOpen] = useState(false);
   useEffect(() => {
     setDraft(readDraft(params));
   }, [params]);
@@ -118,6 +125,26 @@ export function ChangeListPage() {
     queryKey: ["groups"],
     queryFn: async () => (await api.get<{ data: Array<{ id: string; name: string }> }>("/assignment-groups")).data.data,
   });
+
+  function applyChartFilter(key: "state" | "priority" | "assignmentGroupId", value: string) {
+    const next = new URLSearchParams(params);
+    if ((next.get(key) ?? "") === value) next.delete(key);
+    else next.set(key, value);
+    next.delete("view");
+    next.set("page", "1");
+    setParams(next);
+  }
+
+  function selectView(nextView: string) {
+    const next = new URLSearchParams(params);
+    if (view === nextView) next.delete("view");
+    else next.set("view", nextView);
+    next.delete("state");
+    next.delete("type");
+    next.delete("priority");
+    next.set("page", "1");
+    setParams(next);
+  }
 
   function setFilter(key: string, value: string) {
     const next = new URLSearchParams(params);
@@ -233,6 +260,7 @@ export function ChangeListPage() {
           <Typography variant="body2" color="text.secondary">{titles[view] ?? "All Changes"}</Typography>
         </Box>
         <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+          <Button variant="contained" color="secondary" startIcon={<PieChartOutlinedIcon />} onClick={() => setDashboardOpen(true)}>Dashboard</Button>
           <Button variant="contained" onClick={() => navigate("/changes/new")}>Add Change</Button>
           <Button variant="outlined" onClick={() => void exportCsv()}>Export</Button>
           <Button variant="outlined" onClick={() => { void list.refetch(); void summary.refetch(); }}>Refresh</Button>
@@ -240,8 +268,11 @@ export function ChangeListPage() {
       </Box>
       {cards && (
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))", lg: "repeat(4, minmax(0, 1fr))" }, gap: 2 }}>
+          <MetricCard label="Total" value={cards.total} tone={metricTones.indigo} icon={<ChangeCircleOutlinedIcon fontSize="small" />} selected={!params.get("state") && !params.get("type") && !params.get("priority") && !params.get("assignmentGroupId") && (view === "all" || view === "")} onClick={() => { const next = new URLSearchParams(params); ["view", "state", "type", "priority", "assignmentGroupId"].forEach((key) => next.delete(key)); next.set("page", "1"); setParams(next); }} />
+          <MetricCard label="My Changes" value={cards.mine ?? 0} tone={metricTones.indigo} icon={<PersonOutlinedIcon fontSize="small" />} filled selected={view === "mine"} onClick={() => selectView("mine")} />
+          <MetricCard label="My Approvals" value={cards.pendingApprovals ?? 0} tone={metricTones.amber} icon={<HowToRegOutlinedIcon fontSize="small" />} selected={view === "pending_approvals"} onClick={() => selectView("pending_approvals")} />
+          <MetricCard label="Emergency" value={cards.emergency ?? 0} tone={metricTones.rose} icon={<WarningAmberOutlinedIcon fontSize="small" />} selected={view === "emergency"} onClick={() => selectView("emergency")} />
           {([
-            ["Total", cards.total, "", metricTones.indigo, <ChangeCircleOutlinedIcon fontSize="small" />],
             ["Draft", cards.draft, "DRAFT", metricTones.slate, <EditOutlinedIcon fontSize="small" />],
             ["Pending Approval", cards.pendingApproval, "PENDING_APPROVAL", metricTones.amber, <PendingOutlinedIcon fontSize="small" />],
             ["Approved", cards.approved, "APPROVED", metricTones.teal, <CheckCircleOutlinedIcon fontSize="small" />],
@@ -256,12 +287,27 @@ export function ChangeListPage() {
               value={value}
               tone={tone}
               icon={icon}
-              selected={(params.get("state") ?? "") === state}
-              onClick={() => setFilter("state", (params.get("state") ?? "") === state ? "" : state)}
+              selected={view === "all" && (params.get("state") ?? "") === state}
+              onClick={() => {
+                const next = new URLSearchParams(params);
+                if ((next.get("state") ?? "") === state) next.delete("state");
+                else next.set("state", state);
+                next.delete("view");
+                next.set("page", "1");
+                setParams(next);
+              }}
             />
           ))}
         </Box>
       )}
+      <ChangeDashboardDialog
+        open={dashboardOpen}
+        state={params.get("state") ?? ""}
+        priority={params.get("priority") ?? ""}
+        assignmentGroupId={params.get("assignmentGroupId") ?? ""}
+        onSelect={applyChartFilter}
+        onClose={() => setDashboardOpen(false)}
+      />
       <ChangeFilters
         draft={draft}
         categories={categories.data ?? []}

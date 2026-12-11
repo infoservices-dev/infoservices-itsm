@@ -54,11 +54,6 @@ const sections: Array<{ id: string; title: string; items: NavLinkItem[] }> = [
     title: "Change Management",
     items: [
       { label: "All Changes", to: "/changes?view=all" },
-      { label: "My Changes", to: "/changes?view=mine" },
-      { label: "Pending Approvals", to: "/changes?view=pending_approvals" },
-      { label: "Scheduled Changes", to: "/changes?view=scheduled" },
-      { label: "Emergency Changes", to: "/changes?view=emergency" },
-      { label: "Closed Changes", to: "/changes?view=closed" },
       { label: "Change Calendar", to: "/changes/calendar" },
       { label: "CAB Meetings", to: "/changes/cab" },
       { label: "Change Reports", to: "/changes/reports" },

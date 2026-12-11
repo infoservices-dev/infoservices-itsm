@@ -88,8 +88,8 @@ export class ChangesController {
 
   @Get("summary")
   @Roles(...readers)
-  summary() {
-    return this.changes.summary();
+  summary(@CurrentUser() user: AuthenticatedUser) {
+    return this.changes.summary(user);
   }
 
   @Get("calendar")

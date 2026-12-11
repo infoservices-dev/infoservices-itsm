@@ -1,7 +1,8 @@
 import { Alert, Box, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
-import { BarChart, monthBounds, monthLabel } from "../../../shared/components/BarChart";
+import { BarChart } from "../../../shared/components/BarChart";
 import { api, errorMessage } from "../../../shared/services/api";
+import { changeStates, pretty, priorities } from "../options";
 
 function changes(params: Record<string, string>) {
   return `/changes?${new URLSearchParams({ view: "all", page: "1", ...params })}`;
@@ -9,11 +10,8 @@ function changes(params: Record<string, string>) {
 
 interface Summary {
   byStatus: Array<{ state: string; count: number }>;
-  byType: Array<{ type: string; count: number }>;
-  byRisk: Array<{ risk: string | null; count: number }>;
+  byPriority: Array<{ priority: string | null; count: number }>;
   byAssignmentGroup: Array<{ groupId: string | null; groupName: string; count: number }>;
-  byMonth: Array<{ month: string; count: number }>;
-  successVsFailed: { success: number; partial: number; failed: number };
 }
 
 export function ChangeDashboardPage() {
@@ -31,16 +29,9 @@ export function ChangeDashboardPage() {
       </Box>
       {data && (
         <Box sx={{ display: "grid", gridTemplateColumns: { md: "1fr 1fr 1fr" }, gap: 1 }}>
-          <BarChart title="By status" rows={data.byStatus.map((row) => ({ label: row.state, count: row.count, to: changes({ state: row.state }) }))} />
-          <BarChart title="By type" rows={data.byType.map((row) => ({ label: row.type, count: row.count, to: changes({ type: row.type }) }))} />
-          <BarChart title="By risk" rows={data.byRisk.map((row) => ({ label: row.risk ?? "Unset", count: row.count, to: changes({ riskLevel: row.risk ?? "UNSET" }) }))} />
+          <BarChart title="By status" rows={changeStates.map((state) => ({ label: pretty(state), count: data.byStatus.find((row) => row.state === state)?.count ?? 0, to: changes({ state }) })).filter((row) => row.count > 0)} />
+          <BarChart title="By priority" rows={priorities.map((priority) => ({ label: pretty(priority), count: data.byPriority.find((row) => row.priority === priority)?.count ?? 0, to: changes({ priority }) })).filter((row) => row.count > 0)} />
           <BarChart title="By group" rows={data.byAssignmentGroup.map((row) => ({ label: row.groupName, count: row.count, to: changes({ assignmentGroupId: row.groupId ?? "unassigned" }) }))} />
-          <BarChart title="By month" rows={data.byMonth.map((row) => { const bounds = monthBounds(row.month); return { label: monthLabel(row.month), count: row.count, to: changes({ createdFrom: bounds.from, createdTo: bounds.to }) }; })} />
-          <BarChart title="Success vs failed" rows={[
-            { label: "Success", count: data.successVsFailed.success, to: changes({ implementationOutcome: "SUCCESS" }) },
-            { label: "Partial", count: data.successVsFailed.partial, to: changes({ implementationOutcome: "PARTIAL" }) },
-            { label: "Failed", count: data.successVsFailed.failed, to: changes({ implementationOutcome: "FAILURE" }) },
-          ]} />
         </Box>
       )}
     </Box>

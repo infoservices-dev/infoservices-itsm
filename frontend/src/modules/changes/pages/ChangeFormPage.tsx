@@ -61,6 +61,15 @@ function userOption(person: Person | null | undefined): UserOption | null {
   return name ? { id: person.id, name } : null;
 }
 
+function Fact({ label, value }: { label: string; value: string }) {
+  return (
+    <Box>
+      <Typography variant="caption" color="text.secondary">{label}</Typography>
+      <Typography sx={{ fontWeight: 700 }}>{value}</Typography>
+    </Box>
+  );
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <Box sx={{ gridColumn: "1 / -1", display: "grid", gap: 1.5 }}>
@@ -228,17 +237,32 @@ export function ChangeFormPage() {
 
   return (
     <Paper sx={{ p: { xs: 2, md: 3 }, display: "grid", gap: 2 }}>
-      <Box>
-        <Typography variant="h4">{id ? "Edit change" : "Add change"}</Typography>
-        <Typography color="text.secondary">The change number is assigned by the server when the record is created. Times are stored in UTC and shown in the configured timezone.</Typography>
-      </Box>
+      <Box component="form" onSubmit={form.handleSubmit(save)} sx={{ display: "grid", gap: 3 }}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", gap: 2, flexWrap: "wrap" }}>
+          <Box>
+            <Typography variant="h4">{id ? "Edit change" : "New change"}</Typography>
+            <Typography color="text.secondary">The change number is assigned when you save. Times are stored in UTC and shown in the configured timezone.</Typography>
+          </Box>
+          <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+            <Button type="submit" variant="outlined" disabled={form.formState.isSubmitting}>Save</Button>
+            {!id && <Button type="submit" variant="contained" disabled={form.formState.isSubmitting}>Submit</Button>}
+            <Button onClick={() => navigate(id ? `/changes/${id}` : "/changes")}>Cancel</Button>
+          </Box>
+        </Box>
+        {!id && (
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 2 }}>
+            <Fact label="Change number" value="Assigned when you save" />
+            <Fact label="Priority" value={pretty(preview.data?.priority)} />
+            <Fact label="State" value="Draft" />
+            <Fact label="Type" value={pretty(values.type)} />
+          </Box>
+        )}
       {existing.isError && <Alert severity="error">{errorMessage(existing.error)}</Alert>}
       {id && existing.data && (
         <Alert severity="info">
           {existing.data.number} · Created {formatDateTime(existing.data.createdAt)} by {userOption(existing.data.createdBy)?.name ?? "—"} · Updated {formatDateTime(existing.data.updatedAt)} by {userOption(existing.data.updatedBy)?.name ?? "—"}
         </Alert>
       )}
-      <Box component="form" onSubmit={form.handleSubmit(save)} sx={{ display: "grid", gap: 3 }}>
         <Section title="Change information">
           <TextField label="Change number" value={existing.data?.number ?? "Assigned on save"} slotProps={{ input: { readOnly: true } }} />
           {field("shortDescription", "Short description")}
@@ -299,8 +323,8 @@ export function ChangeFormPage() {
         <Section title="Planning and scheduling">
           {field("plannedStart", "Planned start", { type: "datetime-local" })}
           {field("plannedEnd", "Planned end", { type: "datetime-local" })}
-          {field("actualStart", "Actual start", { type: "datetime-local" })}
-          {field("actualEnd", "Actual end", { type: "datetime-local" })}
+          {id && field("actualStart", "Actual start", { type: "datetime-local" })}
+          {id && field("actualEnd", "Actual end", { type: "datetime-local" })}
           <TextField select label="Maintenance window" value={form.watch("maintenanceWindowId") ?? ""} onChange={(event) => form.setValue("maintenanceWindowId", event.target.value, { shouldDirty: true })}>
             <MenuItem value="">None</MenuItem>
             {(windows.data?.maintenanceWindows ?? []).map((item) => <MenuItem key={item.id} value={item.id}>{item.name} · {formatDateTime(item.startAt)}</MenuItem>)}
@@ -329,7 +353,7 @@ export function ChangeFormPage() {
 
         <Section title="Backout and rollback">
           <FormControlLabel control={<Checkbox checked={Boolean(form.watch("backoutRequired"))} onChange={(_event, checked) => form.setValue("backoutRequired", checked, { shouldDirty: true })} />} label="Backout required" />
-          <FormControlLabel control={<Checkbox checked={Boolean(form.watch("rollbackExecuted"))} onChange={(_event, checked) => form.setValue("rollbackExecuted", checked, { shouldDirty: true })} />} label="Rollback executed" />
+          {id && <FormControlLabel control={<Checkbox checked={Boolean(form.watch("rollbackExecuted"))} onChange={(_event, checked) => form.setValue("rollbackExecuted", checked, { shouldDirty: true })} />} label="Rollback executed" />}
           {field("backoutPlan", "Backout plan", { multiline: true })}
           {field("backoutTriggerConditions", "Rollback trigger conditions", { multiline: true })}
           {field("rollbackSteps", "Rollback steps", { multiline: true })}
@@ -337,6 +361,7 @@ export function ChangeFormPage() {
           <UserLookup label="Rollback owner" value={form.watch("rollbackOwnerId") ?? ""} initial={userOption(existing.data?.rollbackOwner)} onChange={(value) => form.setValue("rollbackOwnerId", value, { shouldDirty: true })} />
         </Section>
 
+        {id && (
         <Section title="Implementation results">
           {field("implementationStatus", "Implementation status")}
           {field("implementationOutcome", "Success / failure", { select: true, options: ["SUCCESS", "PARTIAL", "FAILURE"] })}
@@ -345,11 +370,7 @@ export function ChangeFormPage() {
           {field("issuesEncountered", "Issues encountered", { multiline: true })}
           {field("resolutionDetails", "Resolution details", { multiline: true })}
         </Section>
-
-        <Box sx={{ display: "flex", gap: 1 }}>
-          <Button type="submit" variant="contained" disabled={form.formState.isSubmitting}>{form.formState.isSubmitting ? "Saving…" : "Save"}</Button>
-          <Button onClick={() => navigate(id ? `/changes/${id}` : "/changes")}>Cancel</Button>
-        </Box>
+        )}
       </Box>
       <Dialog open={blocker.state === "blocked"}>
         <DialogTitle>Discard unsaved changes?</DialogTitle>
